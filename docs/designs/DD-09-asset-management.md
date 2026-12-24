@@ -11,7 +11,7 @@ The owner asked for the module to be built and released without answering the op
 | # | Decision | Where to change it |
 |---|---|---|
 | A1 | **Sanction limits are not guessed.** No approval rule is shipped. Purchase, paid repair, loss and disposal stop with a clear message until the Administrator adds a rule. Issue from stock needs no rule. | Assets → Settings → Approval rules |
-| A2 | **The ITC group** is a vertical, like BDU for Business Leads. Default: the vertical named `ITC`. If none matches, nobody has the right and the Administrator is warned. | Assets → Access |
+| A2 | **ITC is the Information Technology Group**, a vertical, like BDU for Business Leads. Default: the vertical named `ITC`, else `Information Technology Group` (v1.8.1). If none matches, nobody has the right and the Administrator is warned. | Assets → Access |
 | A3 | ITC members add for all offices. They cannot issue or approve through this right. | — |
 | A4 | The raiser chooses the recommending officer (Approver role), as in the Requests module. | — |
 | A5 | Whether Finance checks the budget is part of each approval rule. | Approval rules |

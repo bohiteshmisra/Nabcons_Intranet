@@ -66,6 +66,12 @@ public sealed partial class AssetRegister
         ["AssessNoRepair"] = "Not repairable: take out of service", ["AssessForward"] = "Forward with technical opinion", ["RepairDone"] = "Repair finished", ["RecordDisposal"] = "Record disposal",
         ["Return"] = "Return to raiser", ["Reject"] = "Reject", ["Withdraw"] = "Withdraw", ["CancelRequest"] = "Cancel request",
     };
+    /// <summary>What the history shows for an action, including the ones that are not buttons.</summary>
+    public static string HistoryLabel(string action) => action switch
+    {
+        "OrderAboveSanction" => "Order above the sanctioned amount", "ReservationLapsed" => "Reservation lapsed", "Resubmitted" => "Sent again", "Disputed" => "Not accepted by the holder",
+        _ => ActionLabels.GetValueOrDefault(action, action),
+    };
     /// <summary>Actions that decide a step. One person may take only one of them in a round, and never on a request they raised or benefit from.</summary>
     private static readonly HashSet<string> Decisions = new() { "Recommend", "ApproveIssue", "Propose", "ConfirmBudget", "Sanction", "AssessPaid", "AssessForward" };
 
@@ -300,7 +306,7 @@ public sealed partial class AssetRegister
         var next = user != null ? DelegatesOf(c, tx, user.Value).Append(user.Value).Select(x => (long?)x) : role != null ? access.Ids(role, role == AssetRole.Custodian ? r.OfficeId : null).Select(x => (long?)x) : Array.Empty<long?>();
         Notify(c, tx, next.Where(x => x != r.RaisedByUserId || to == AssetStep.Returned), u, "Step", $"{AssetStep.Label(to)}: {what}", remarks, link, "AssetRequest", r.Id);
         if (to != AssetStep.Returned)
-            Notify(c, tx, new long?[] { r.RaisedByUserId, AssetStep.IsFinal(to) ? UserOfStaff(c, tx, r.BeneficiaryStaffId) : null }, u, "Progress", $"{r.Number}: {(AssetStep.IsFinal(to) ? AssetStep.Label(to).ToLowerInvariant() : "now " + AssetStep.Label(to).ToLowerInvariant())}", remarks, link, "AssetRequest", r.Id);
+            Notify(c, tx, new long?[] { r.RaisedByUserId, AssetStep.IsFinal(to) ? UserOfStaff(c, tx, r.BeneficiaryStaffId) : null }, u, "Progress", $"{r.Number}: {(AssetStep.IsFinal(to) ? "" : "now ") + AssetStep.InSentence(to)}", remarks, link, "AssetRequest", r.Id);
     }
 
     private static void History(SqliteConnection c, SqliteTransaction tx, AssetRequest r, string action, string to, ClaimsPrincipal? u, string? remarks, string role, string now) =>

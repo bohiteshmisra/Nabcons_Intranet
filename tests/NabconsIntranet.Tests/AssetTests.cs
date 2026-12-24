@@ -94,6 +94,28 @@ public class AssetTests : IDisposable
         W.SetItcVertical(0, P("admin")); Assert.Null(X.ItcVertical); Assert.False(X.IsItc(P("itc")));       // no vertical is called "ITC": nobody has the right
     }
 
+    [Theory]
+    [InlineData("ITC")]
+    [InlineData("Information Technology Group")]
+    [InlineData("information technology group (ITC)")]
+    public void Itc_is_recognised_by_short_or_full_name_and_a_chosen_vertical_comes_first(string name)
+    {
+        W.SetItcVertical(0, P("admin")); Assert.Null(X.ItcVertical);
+        _app.Get<MasterRepository>().Add(MasterTypes.Vertical, name);
+        Assert.Equal(name, X.ItcVertical); Assert.False(X.IsItc(P("itc")));
+        Db.Exec("UPDATE Users SET Vertical = @name WHERE Username = 'itc'", new { name });
+        Assert.True(X.IsItc(P("itc"))); Assert.True(InReport(Add("FULL-1")));
+        W.SetItcVertical(Db.Scalar<long>("SELECT Id FROM MasterItems WHERE Type = 'Vertical' AND Name = 'BDU'"), P("admin"));
+        Assert.Equal("BDU", X.ItcVertical); Assert.False(X.IsItc(P("itc")));
+    }
+
+    [Fact]
+    public void Texts_are_in_plain_words()
+    {
+        foreach (var a in new[] { "OrderAboveSanction", "ReservationLapsed" }) Assert.Contains(" ", AssetRegister.HistoryLabel(a));
+        Assert.Equal("issue approval (IT)", AssetStep.InSentence(AssetStep.IssueApproval)); Assert.Equal("Added by ITC", AssetSource.Label("Added"));
+    }
+
     [Fact]
     public void Itc_corrects_own_entry_until_it_moves_then_only_it()
     {

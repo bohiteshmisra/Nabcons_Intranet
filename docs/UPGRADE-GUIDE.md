@@ -62,6 +62,10 @@ On a spare PC, or in a different folder on the same PC while the live intranet i
 3. Run `Upgrade-Existing-Intranet.bat` from the new version, pointing it at the **copy**.
 4. Test with your real data. When satisfied, confirm the merge and upgrade the live installation.
 
+## Upgrading to 1.8.1 (from 1.8.0)
+- **Database:** no change (schema 9).
+- A vertical named *Information Technology Group* is now recognised as ITC without a setting. A vertical already chosen on *Assets → Access* is kept.
+
 ## Upgrading to 1.8.0 (Asset management)
 - **Database:** schema 8 → 9. Only new tables are added; nothing in existing tables changes.
 - **After the upgrade** the Assets tab is empty. Follow steps 3 to 5 of `SETUP_GUIDE.md` (access, site codes, approval rules, import).

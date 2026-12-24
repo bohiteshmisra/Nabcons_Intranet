@@ -3,7 +3,7 @@
 ## Assets (laptops, phones and other equipment)
 - **My assets** shows everything in your name. When something is handed to you, press **I have received it**, or report what is wrong. From there you can also return it, report a fault, ask for a replacement, transfer it to a colleague, or report a loss.
 - **New request:** choose the type, office and your recommending officer, and say what it is for. You can follow each step on the request page, and you get a notification when it moves.
-- **If you are in the ITC group:** *Add asset* puts one or many assets into stock **without assigning them**. They are in the *In stock* report at once. Only assets in "Working" condition are free to issue.
+- **If you are in the Information Technology Group (ITC):** *Add asset* puts one or many assets into stock **without assigning them**. They are in the *In stock* report at once. Only assets in "Working" condition are free to issue.
 - **If you approve requests:** they are on *My Desk*. You cannot decide a request that you raised or that is for you. Before going on leave, name a delegate under *Assets → Requests → My delegate*.
 - **Custodians:** *Requests → Waiting for me* lists stock checks, hand-overs, returns and assets arriving from other offices.
 
