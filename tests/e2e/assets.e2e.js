@@ -97,6 +97,7 @@ const B = process.env.BASE_URL || 'http://127.0.0.1:8080', OUT = process.argv[2]
   await order('95,000'); ck((await text(it)).includes('Purchase proposal') && (await text(it)).includes('fresh sanction'), 'an order above the sanction goes back for a fresh sanction');
   await it.fill('#est', '95,000'); await it.fill('#pro', '10 inch, 4G, revised'); await submit(it, '.action-panel button.success');
   await fi.goto(B + buy); await fi.fill('#bh', 'IT equipment 2026-27'); await submit(fi, '.action-panel button.success'); await act(a2, buy, 'Sanction'); await order('95,000');
+  ck((await text(it)).includes('Order above the sanctioned amount') && !(await it.content()).includes('OrderAboveSanction'), 'the history is in plain words');
   const receive = async s => { await cu.goto(B + buy); await cu.fill('#mk', 'Samsung'); await cu.fill('#md', 'Tab E2E'); await cu.fill('#sp', 'Store'); await cu.fill('#un', s); await submit(cu, 'form:has(#un) button'); };
   await receive('TAB-E2E-1'); ck((await text(cu)).includes('received 1 of 2'), 'part receipt'); await shot(cu, 'a6-purchase');
   await receive('TAB-E2E-2');

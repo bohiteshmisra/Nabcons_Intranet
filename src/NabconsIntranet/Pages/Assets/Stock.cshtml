@@ -24,7 +24,7 @@
         {
             <tr><td class="nowrap"><a href="/Assets/Item/@a.Id">@a.Ref</a>@if (a.Tag == null) { <br /><span class="badge neutral">tag pending</span> }</td><td>@a.TypeName</td><td>@a.Title</td><td>@(a.SerialNo ?? a.Imei1)</td><td>@a.OfficeName<div class="small muted">@a.StoragePlace</div></td><td>@AssetCondition.Label(a.Condition)</td>
                 <td class="muted">Not assigned@(a.HolderGroup != null ? $" (kept for {a.HolderGroup})" : "")</td><td>@if (a.Free) { <span class="badge success">Yes</span> } else { <span class="badge warning" title="@a.NotFreeReason">No</span> <span class="small muted">@a.NotFreeReason</span> }</td>
-                <td>@a.AddedByName<div class="small muted">@F.DateDot(a.AddedAt) · @AssetSource.Label(a.Source).ToLowerInvariant()</div></td><td class="right">@Model.DaysIn(a)</td></tr>
+                <td>@a.AddedByName<div class="small muted">@F.DateDot(a.AddedAt) · @AssetSource.Label(a.Source)</div></td><td class="right">@Model.DaysIn(a)</td></tr>
         }</table> }
 </div>
 <partial name="_Pager" model="new PagerModel(Model.Result.Page, Model.Result.Pages, p => Model.Link(p))" />

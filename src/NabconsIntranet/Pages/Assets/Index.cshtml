@@ -4,7 +4,7 @@
 <div class="page-head"><div><h1>Assets</h1><p>@m.Active.ToString("N0") asset(s) in the offices you can see.</p></div></div>
 <partial name="_AssetTabs" />
 @if (m.NoCustodian.Count > 0 && User.IsAdmin()) { <div class="alert warning">No Asset Custodian for: @string.Join(", ", m.NoCustodian). Requests for these offices will wait. <a href="/Assets/Access">Give access</a></div> }
-@if (User.IsAdmin() && m.NoItc) { <div class="alert warning">No vertical is set as the ITC group, so its members cannot add assets yet. <a href="/Assets/Access">Choose the vertical</a></div> }
+@if (User.IsAdmin() && m.NoItc) { <div class="alert warning">No vertical is set as the Information Technology Group (ITC), so its members cannot add assets yet. <a href="/Assets/Access">Choose the vertical</a></div> }
 <div class="grid stats">
     <a class="stat" href="/Assets/Stock?Free=yes"><div class="n">@m.Types.Sum(t => t.N2)</div><div class="l">Free to issue</div></a>
     <a class="stat" href="/Assets/Stock"><div class="n">@S(AssetStatus.InStock)</div><div class="l">In stock</div></a>

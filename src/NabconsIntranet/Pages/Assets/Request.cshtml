@@ -104,6 +104,6 @@
                 <div class="field"><label for="ru">To *</label><select id="ru" name="toUserId" required><option value="">Choose…</option>@foreach (var p in Model.Approvers) { <option value="@p.Id">@p.DisplayName</option> }</select></div>
                 <div class="field"><label for="rw">Reason *</label><input id="rw" name="reason" maxlength="500" required /></div><button class="btn">Reassign</button></form>
         }
-        <div class="card mt"><h2>History</h2><ol class="timeline">@foreach (var h in Model.History) { <li><strong>@(AssetRegister.ActionLabels.GetValueOrDefault(h.Action, h.Action))</strong> → @AssetStep.Label(h.ToStatus)<div class="small muted">@h.ActorName@(h.ActorRole != null ? $" ({h.ActorRole})" : ""), @F.DateTime(h.At)</div>@if (h.Remarks != null) { <div class="pre">@h.Remarks</div> }</li> }</ol></div>
+        <div class="card mt"><h2>History</h2><ol class="timeline">@foreach (var h in Model.History) { <li><strong>@(AssetRegister.HistoryLabel(h.Action))</strong> → @AssetStep.Label(h.ToStatus)<div class="small muted">@h.ActorName@(h.ActorRole != null ? $" ({h.ActorRole})" : ""), @F.DateTime(h.At)</div>@if (h.Remarks != null) { <div class="pre">@h.Remarks</div> }</li> }</ol></div>
     </div>
 </div>

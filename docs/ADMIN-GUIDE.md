@@ -125,7 +125,7 @@ To switch self-registration off, set `"SelfRegistrationEnabled": false` in `apps
 
 ## Assets (v1.8)
 **First set-up, in this order**
-1. **Access** (*Assets → Access*). Choose the vertical that is the **ITC group**: every active member can add assets to stock. Then give these rights to other users (never yourself): *Asset Custodian* for each office (or all offices), *IT Approver*, *Asset Finance*, *Asset Viewer*. A yellow box lists offices without a custodian.
+1. **Access** (*Assets → Access*). A vertical named *ITC* or *Information Technology Group* is recognised as the **Information Technology Group (ITC)** by itself; for any other name, choose it. Every active member can add assets to stock. Then give these rights to other users (never yourself): *Asset Custodian* for each office (or all offices), *IT Approver*, *Asset Finance*, *Asset Viewer*. A yellow box lists offices without a custodian.
 2. **Site codes** (*Settings*). Check the office proposed for each code of the asset list. `JNK` must be chosen: Jammu or Srinagar.
 3. **Approval rules** (*Settings*). For purchase, paid repair, loss and disposal: from amount, up to amount, one or two sanctioning officers, and whether Finance checks first. Without a rule these requests stop. To change a rule, retire it and add a new one.
 4. **Import** the asset list (CSV UTF-8). The preview shows every row; nothing is saved until you confirm. Importing again never overwrites a holder, office, status or condition recorded in the portal. Keep the file off shared folders and out of GitHub: it has names and values.

@@ -42,7 +42,7 @@ public static class AssetCondition
 
 public static class AssetSource
 {
-    public static string Label(string s) => s switch { "Added" => "Added by IT", "Purchase" => "Purchased", "Import" => "Imported", _ => s };
+    public static string Label(string s) => s switch { "Added" => "Added by ITC", "Purchase" => "Purchased", "Import" => "Imported", _ => s };
 }
 
 public static class AssetRole
@@ -85,6 +85,8 @@ public static class AssetStep
         [DisposalRecord] = "Sanctioned: disposal to be recorded", [Returned] = "Returned to raiser", [Closed] = "Closed", [Rejected] = "Rejected", [Withdrawn] = "Withdrawn / cancelled",
     };
     public static string Label(string? s) => s != null && Labels.TryGetValue(s, out var l) ? l : s ?? "";
+    /// <summary>The label inside a sentence: only the first letter becomes small, so "IT" stays "IT".</summary>
+    public static string InSentence(string s) => Label(s) is { Length: > 0 } l ? char.ToLowerInvariant(l[0]) + l[1..] : "";
     public const string FinalSql = "('Closed','Rejected','Withdrawn')";
     public static bool IsFinal(string s) => s is Closed or Rejected or Withdrawn;
     public static string Css(string s) => s switch { Closed => "success", Rejected or Withdrawn => "neutral", Returned => "warning", _ => "info" };
@@ -95,6 +97,9 @@ public sealed class AssetOptions
 {
     public bool Enabled { get; set; } = true;
     public string NumberPrefix { get; set; } = "NCS/AST";
+    /// <summary>ITC = Information Technology Group, the IT team of NABCONS. The full name is recognised as well as <see cref="ItcVerticalName"/>.</summary>
+    public const string ItcFullName = "Information Technology Group";
+    public static readonly string[] ItcOtherNames = { ItcFullName, ItcFullName + " (ITC)", "ITC - " + ItcFullName };
     /// <summary>The ITC group: its vertical in Master lists (id), or 0 to match by name. The choice on Assets → Access comes first.</summary>
     public long ItcVerticalId { get; set; }
     public string ItcVerticalName { get; set; } = "ITC";
@@ -508,7 +513,7 @@ public sealed class AssetAccess(Db db, AssetOptions o, MasterRepository masters,
             var all = masters.List(MasterTypes.Vertical);
             var chosen = long.TryParse(db.Scalar<string>("SELECT Value FROM AssetState WHERE Key = 'ItcVerticalId'"), out var id) ? id : o.ItcVerticalId;
             if (chosen > 0) return all.FirstOrDefault(v => v.Id == chosen)?.Name;
-            return all.FirstOrDefault(v => string.Equals(v.Name, o.ItcVerticalName, StringComparison.OrdinalIgnoreCase))?.Name;
+            return AssetOptions.ItcOtherNames.Prepend(o.ItcVerticalName).Select(n => all.FirstOrDefault(v => string.Equals(v.Name.Trim(), n, StringComparison.OrdinalIgnoreCase))?.Name).FirstOrDefault(n => n != null);
         }
     }
 

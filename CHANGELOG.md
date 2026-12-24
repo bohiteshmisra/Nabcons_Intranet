@@ -1,5 +1,15 @@
 # Changelog — NABCONS Intranet
 
+## 1.8.1 — 2026-12-24
+**Upgrade note:** no database change (schema 9), no new settings, packages or program files.
+
+### Changed
+- **ITC = Information Technology Group.** A vertical with the full name is recognised by itself, as well as "ITC". A vertical already chosen on *Assets → Access* comes first and is kept. The full name is shown on the asset pages.
+
+### Fixed
+- Request history: "OrderAboveSanction" and other internal names are shown in plain words, also for existing requests.
+- In-stock report and notifications no longer show "IT" in small letters.
+
 ## 1.8.0 — 2026-12-24
 **Upgrade note:** database schema 8 → 9 (additive only: new asset tables; `NabconsIntranet.exe --migrate` takes a backup first). The new `Assets` settings section is optional. No new program files, packages or DLLs. Design: `docs/designs/DD-09-asset-management.md`.
 

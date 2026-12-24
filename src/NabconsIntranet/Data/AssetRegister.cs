@@ -209,7 +209,7 @@ public sealed partial class AssetRegister(Db db, AssetAccess access, AssetReposi
     /// </summary>
     public List<long> AddToStock(AssetInput i, ClaimsPrincipal u)
     {
-        if (!access.CanAdd(u)) throw new WorkflowException("Only the ITC group, IT Approvers and Asset Custodians can add assets.");
+        if (!access.CanAdd(u)) throw new WorkflowException("Only the Information Technology Group (ITC), IT Approvers and Asset Custodians can add assets.");
         if (!access.CanAddAt(u, i.OfficeId)) throw new WorkflowException("You can add assets only for your own office(s).");
         var t = TypeOf(i.TypeId);
         var f = Validate(i);
