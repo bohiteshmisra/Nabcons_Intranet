@@ -5,7 +5,7 @@ using NabconsIntranet.Infrastructure;
 
 namespace NabconsIntranet.Pages.Admin;
 
-public class StaffEditModel(StaffRepository staff, MasterRepository masters, AuditService audit, ProfileRepository profiles) : AppPage
+public class StaffEditModel(StaffRepository staff, MasterRepository masters, AuditService audit, ProfileRepository profiles, AssetRegister assets, AssetRepository assetRepo) : AppPage
 {
     public sealed class InputModel
     {
@@ -27,6 +27,8 @@ public class StaffEditModel(StaffRepository staff, MasterRepository masters, Aud
     public long Id { get; private set; }
     public List<string> Verticals { get; private set; } = new();
     public List<string> Locations { get; private set; } = new();
+    /// <summary>Assets in this person's name: shown before the entry is ended or moved (DD-09).</summary>
+    public int AssetsHeld => Id > 0 ? assetRepo.HeldBy(Id).Count : 0;
 
     private void Load()
     {
@@ -77,7 +79,8 @@ public class StaffEditModel(StaffRepository staff, MasterRepository masters, Aud
         var created = staff.Upsert(s, User.UserName());
         if (existing != null) profiles.SyncStaffVertical(s.StaffId, existing.Vertical, s.Vertical, User.UserName());
         audit.Log(created ? "Staff.Created" : "Staff.Updated", "Staff", s.StaffId, $"{s.EmployeeCode} {s.FullName}; {s.Designation}; {s.Vertical}; active to {s.ActiveTo ?? "-"}");
-        Flash($"{s.FullName} saved.");
+        var assetNote = existing != null ? assets.StaffSaved(s.StaffId, existing.Location, s.Location, User) : null;
+        Flash($"{s.FullName} saved." + (assetNote == null ? "" : " " + assetNote));
         return RedirectToPage("/Admin/Staff");
     }
 }

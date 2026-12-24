@@ -445,3 +445,7 @@ details > summary { cursor: pointer; font-weight: 600; margin: 8px 0; }
 details.card > summary { cursor: pointer; }
 details.card[open] > summary { margin-bottom: 10px; }
 tr.muted td { color: var(--muted); }
+
+/* ---------- assets (v1.8) ---------- */
+.grid.top { align-items: start; }
+.asset-facts th { width: 11rem; }

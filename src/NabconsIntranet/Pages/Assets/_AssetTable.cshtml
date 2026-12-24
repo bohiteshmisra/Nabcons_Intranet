@@ -1,0 +1,19 @@
+@model NabconsIntranet.Pages.Assets.AssetTableModel
+@if (Model.Items.Count == 0) { <p class="empty">@Model.Empty</p> }
+else
+{
+    <table class="table compact">
+        <thead><tr>@if (Model.Select) { <th><span class="offscreen-label">Select</span></th> }<th>Asset</th><th>Type</th><th>Make / model</th><th>Serial / IMEI</th><th>Office</th>@if (Model.ShowHolder) { <th>Holder</th> }<th>Status</th><th>Condition</th></tr></thead>
+        <tbody>
+        @foreach (var a in Model.Items)
+        {
+            <tr>
+                @if (Model.Select) { <td><input type="checkbox" name="AssetIds" value="@a.Id" aria-label="Select @a.Ref" /></td> }
+                <td class="nowrap"><a href="/Assets/Item/@a.Id">@a.Ref</a></td><td>@a.TypeName</td><td>@a.Title</td><td>@(a.SerialNo ?? a.Imei1)</td><td>@a.OfficeName</td>
+                @if (Model.ShowHolder) { <td>@a.HolderShown @if (a.HolderStaffId == null && a.HolderText != null) { <span class="badge warning" title="Name from the imported list, not matched to the staff directory">not matched</span> }</td> }
+                <td><span class="badge @AssetStatus.Css(a.Status)">@AssetStatus.Label(a.Status)</span></td><td>@AssetCondition.Label(a.Condition)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

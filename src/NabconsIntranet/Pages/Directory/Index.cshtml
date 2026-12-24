@@ -1,5 +1,6 @@
 @page
 @model NabconsIntranet.Pages.StaffDirectory.IndexModel
+@inject AssetAccess AssetRights
 @{
     ViewData["Title"] = "Staff Directory";
 }
@@ -54,7 +55,7 @@
                 @foreach (var s in Model.Result.Items)
                 {
                     <tr class="card-row" data-card="@s.StaffId" tabindex="0" role="button" aria-label="Show contact card for @s.FullName">
-                        <td><div class="person">@if (s.PhotoUserId != null) { <img class="avatar-photo" src="/photo/@s.PhotoUserId?thumb=true&v=@s.PhotoVersion" alt="" width="38" height="38" loading="lazy" decoding="async" /> } else { <span class="avatar">@Fmt.Initials(s.FullName)</span> }<span><strong>@s.FullName</strong><br /><span class="muted small">@s.EmployeeCode</span></span></div></td>
+                        <td><div class="person">@if (s.PhotoUserId != null) { <img class="avatar-photo" src="/photo/@s.PhotoUserId?thumb=true&v=@s.PhotoVersion" alt="" width="38" height="38" loading="lazy" decoding="async" /> } else { <span class="avatar">@Fmt.Initials(s.FullName)</span> }<span><strong>@s.FullName</strong><br /><span class="muted small">@s.EmployeeCode</span>@if (AssetRights.SeesRegister(User)) { <text> · </text><a class="small" href="/Assets/Employee/@s.StaffId" data-no-card>Assets</a> }</span></div></td>
                         <td>@s.Designation</td>
                         <td>@s.Vertical</td>
                         <td>@s.Location</td>

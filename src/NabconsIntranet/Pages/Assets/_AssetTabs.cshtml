@@ -1,0 +1,30 @@
+@inject AssetAccess X
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string A(params string[] p) => p.Any(x => string.Equals(path.TrimEnd('/'), x, StringComparison.OrdinalIgnoreCase) || (x != "/Assets" && path.StartsWith(x + "/", StringComparison.OrdinalIgnoreCase))) ? "active" : "";
+    var reg = X.SeesRegister(User); var cust = X.IsCustodian(User); var it = X.IsIt(User); var admin = User.IsAdmin();
+}
+<div class="tabs" role="navigation" aria-label="Assets">
+    @if (reg) { <a class="@A("/Assets")" href="/Assets">Dashboard</a> }
+    <a class="@A("/Assets/Mine")" href="/Assets/Mine">My assets</a>
+    <a class="@A("/Assets/New")" href="/Assets/New">New request</a>
+    <a class="@A("/Assets/Requests", "/Assets/Request")" href="/Assets/Requests">Requests</a>
+    @if (X.CanAdd(User)) { <a class="@A("/Assets/Add")" href="/Assets/Add">Add asset</a> }
+    @if (X.SeesStock(User)) { <a class="@A("/Assets/Stock")" href="/Assets/Stock">In stock</a> }
+    @if (reg)
+    {
+        <a class="@A("/Assets/Register", "/Assets/Item", "/Assets/Edit")" href="/Assets/Register">Register</a>
+        <a class="@A("/Assets/Verification", "/Assets/Cycle")" href="/Assets/Verification">Verification</a>
+        <a class="@A("/Assets/Exits")" href="/Assets/Exits">Exit clearance</a>
+        <a class="@A("/Assets/Consumables")" href="/Assets/Consumables">Consumables</a>
+        <a class="@A("/Assets/Reports")" href="/Assets/Reports">Reports</a>
+    }
+    @if (cust) { <a class="@A("/Assets/Disposal")" href="/Assets/Disposal">Disposal</a> }
+    @if (admin || it) { <a class="@A("/Assets/Match")" href="/Assets/Match">Match holders</a> }
+    @if (admin || X.IsFinance(User)) { <a class="@A("/Assets/Import")" href="/Assets/Import">Import</a> }
+    @if (admin)
+    {
+        <a class="@A("/Assets/Settings")" href="/Assets/Settings">Settings</a>
+        <a class="@A("/Assets/Access")" href="/Assets/Access">Access</a>
+    }
+</div>

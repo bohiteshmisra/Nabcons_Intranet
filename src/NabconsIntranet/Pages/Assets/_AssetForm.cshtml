@@ -1,0 +1,42 @@
+@model NabconsIntranet.Pages.Assets.AssetFormModel
+@{ var i = Model.Input; }
+<div class="form-grid">
+    <div class="field"><label for="type">Type *</label><select id="type" name="Input.TypeId" data-switch="unit" required><option value="">Choose…</option>@foreach (var t in Model.Types) { <option value="@t.Id" selected="@(i.TypeId == t.Id)">@t.Name</option> }</select></div>
+    <div class="field"><label for="make">Make *</label><input id="make" name="Input.Make" value="@i.Make" maxlength="80" required /></div>
+    <div class="field"><label for="model">Model *</label><input id="model" name="Input.Model" value="@i.Model" maxlength="120" required /></div>
+    <div class="field"><label for="owner">Owner organisation *</label><input id="owner" name="Input.OwnerOrg" value="@(i.OwnerOrg ?? "NABCONS")" maxlength="80" required /></div>
+    @if (!Model.Edit)
+    {
+        <div class="field"><label for="office">Office *</label><select id="office" name="Input.OfficeId" required><option value="">Choose…</option>@foreach (var o in Model.Offices) { <option value="@o.Id" selected="@(i.OfficeId == o.Id)">@o.Name</option> }</select></div>
+        <div class="field"><label for="cond">Condition *</label><select id="cond" name="Input.Condition" required><option value="">Choose…</option>@foreach (var c in AssetCondition.Labels) { <option value="@c.Key" selected="@(i.Condition == c.Key)">@c.Value</option> }</select><span class="hint">Only "Working" is free to issue.</span></div>
+    }
+    <div class="field"><label for="place">Storage place @(Model.Edit ? "" : "*")</label><input id="place" name="Input.StoragePlace" value="@i.StoragePlace" maxlength="120" required="@(!Model.Edit)" placeholder="e.g. IT store, cupboard 2" /></div>
+</div>
+<fieldset class="fieldset"><legend>@(Model.Edit ? "Identification" : "One asset")</legend>
+    <div class="form-grid">
+        <div class="field"><label for="serial">Serial number</label><input id="serial" name="Input.SerialNo" value="@i.SerialNo" maxlength="60" /></div>
+        <div class="field"><label for="im1">IMEI 1 (phones, data cards)</label><input id="im1" name="Input.Imei1" value="@i.Imei1" maxlength="15" inputmode="numeric" /></div>
+        <div class="field"><label for="im2">IMEI 2</label><input id="im2" name="Input.Imei2" value="@i.Imei2" maxlength="15" inputmode="numeric" /></div>
+        <div class="field"><label for="sim">SIM / mobile number</label><input id="sim" name="Input.SimNo" value="@i.SimNo" maxlength="20" /></div>
+        <div class="field"><label for="tag">Asset tag</label><input id="tag" name="Input.Tag" value="@i.Tag" maxlength="40" /><span class="hint">Leave blank if the ERP has not allotted one yet.</span></div>
+    </div>
+</fieldset>
+@if (!Model.Edit)
+{
+    <details class="mt" open="@(!string.IsNullOrEmpty(i.Units))"><summary>Add several of the same model</summary>
+        <div class="field"><label for="units">One asset per line</label><textarea id="units" name="Input.Units" rows="6">@i.Units</textarea>
+            <span class="hint">Serial number, then a comma and the asset tag if it has one. Phones and data cards: IMEI 1, IMEI 2, tag. When this box is filled, "One asset" above is not used. All are saved or none.</span></div></details>
+}
+<details class="mt" open="@Model.Edit"><summary>Purchase, warranty and other details</summary>
+    <div class="form-grid mt">
+        <div class="field"><label for="vendor">Vendor</label><input id="vendor" name="Input.Vendor" value="@i.Vendor" maxlength="200" /></div>
+        <div class="field"><label for="po">PO / GeM order reference</label><input id="po" name="Input.PoRef" value="@i.PoRef" maxlength="100" /></div>
+        <div class="field"><label for="inv">Inward number of the invoice</label><input id="inv" name="Input.InvoiceNumber" value="@i.InvoiceNumber" maxlength="40" /></div>
+        <div class="field"><label for="pd">Purchase date</label><input type="date" id="pd" name="Input.PurchaseDate" value="@i.PurchaseDate" /></div>
+        <div class="field"><label for="pv">Purchase value per unit (₹)</label><input id="pv" name="Input.PurchaseValue" value="@i.PurchaseValue" inputmode="decimal" /></div>
+        <div class="field"><label for="we">Warranty ends</label><input type="date" id="we" name="Input.WarrantyEnd" value="@i.WarrantyEnd" /></div>
+        <div class="field"><label for="ae">AMC ends</label><input type="date" id="ae" name="Input.AmcEnd" value="@i.AmcEnd" /></div>
+        <div class="field"><label for="desc">Description</label><input id="desc" name="Input.Description" value="@i.Description" maxlength="300" /></div>
+    </div>
+    <div class="field"><label for="rem">Remarks</label><textarea id="rem" name="Input.Remarks" rows="2" maxlength="1000">@i.Remarks</textarea></div>
+</details>

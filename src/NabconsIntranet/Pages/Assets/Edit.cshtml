@@ -1,0 +1,12 @@
+@page "{id:long}"
+@model NabconsIntranet.Pages.Assets.EditModel
+@{ ViewData["Title"] = "Correct " + Model.A.Ref; }
+<div class="page-head"><div><h1>Correct @Model.A.Ref</h1><p>Every change is kept in the asset's history. Office, holder and condition are changed on the asset page.</p></div></div>
+<partial name="_AssetTabs" />
+@if (Model.Error != null) { <div class="alert danger" role="alert">@Model.Error</div> }
+<form method="post" class="card"><input type="hidden" name="rv" value="@Model.A.RowVersion" />
+    <partial name="_AssetForm" model="Model.Form" />
+    <div class="actions mt"><button class="btn primary" type="submit">Save corrections</button> <a class="btn" href="/Assets/Item/@Model.A.Id">Cancel</a></div></form>
+<form method="post" asp-page-handler="Cancel" class="card mt"><h2>Entered in error?</h2><input type="hidden" name="rv" value="@Model.A.RowVersion" />
+    <div class="field"><label for="why">Reason *</label><input id="why" name="reason" maxlength="500" required /></div>
+    <button class="btn danger" data-confirm="Cancel this entry? It leaves the stock count and stays in the history.">Cancel this entry</button></form>

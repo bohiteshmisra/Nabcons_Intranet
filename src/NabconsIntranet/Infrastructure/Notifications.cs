@@ -52,6 +52,7 @@ public static class NotificationModules
         ["ENote"] = "e-Notes",
         ["Compliance"] = "Compliance",
         ["Inward"] = "Inward register",
+        ["Asset"] = "Assets",
         ["System"] = "System",
     };
 }
@@ -68,6 +69,7 @@ public sealed class ChangeTracker
     public const string BoardQueue = "t:board";
     public const string ComplianceQueue = "t:compliance";
     public const string InwardQueue = "t:inward";
+    public const string AssetQueue = "t:asset";
 
     private long _seq;
     private readonly ConcurrentDictionary<string, (long Seq, long Ticks)> _keys = new();

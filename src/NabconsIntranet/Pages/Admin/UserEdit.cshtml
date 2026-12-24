@@ -16,6 +16,7 @@
 </div>
 <form method="post" class="card" asp-route-id="@(isNew ? null : Model.Id)">
     <partial name="_Errors" />
+    @if (Model.AssetsHeld > 0) { <div class="alert info">This person holds <a href="/Assets/Employee/@Model.Existing!.StaffId">@Model.AssetsHeld asset(s)</a>. Before deactivating the account of someone who is leaving, set "Active to" in their staff directory entry: that opens the exit clearance.</div> }
     <div class="form-grid">
         <div class="field">
             <label asp-for="Input.Username"></label>

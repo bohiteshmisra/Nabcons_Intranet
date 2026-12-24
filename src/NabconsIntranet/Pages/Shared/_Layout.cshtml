@@ -6,6 +6,7 @@
 @inject BoardOptions BoardSettings
 @inject ComplianceAccess ComplianceAccess
 @inject InwardAccess InwardAccess
+@inject AssetOptions AssetSettings
 @{
     var signedIn = User.Identity?.IsAuthenticated == true && User.UserId() > 0;
     // All badge numbers come from one cached query (see DeskService); the page script refreshes them with a small poll.
@@ -23,6 +24,7 @@
     var showCompliance = signedIn && ComplianceAccess.ShowsMenu(User, counts?.ComplianceAssigned == true);
     var inwardN = counts?.Inward ?? 0;
     var showInward = signedIn && InwardAccess.ShowsMenu(User, counts?.InwardAssigned == true);
+    var assetsN = counts?.Assets ?? 0;
     string Hide(long n) => n > 0 ? "" : "hidden";
     var path = Context.Request.Path.Value ?? "/";
     string Active(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
@@ -123,6 +125,10 @@
                         @if (showInward)
                         {
                             <li><a class="@Active("/Inward")" href="@(InwardAccess.SeesRegister(User) ? "/Inward" : "/Inward/Mine")">Inward <span class="count @Hide(inwardN)" data-badge="inward" title="Inward items waiting for you">@DeskCounts.Badge(inwardN)</span></a></li>
+                        }
+                        @if (AssetSettings.Enabled)
+                        {
+                            <li><a class="@Active("/Assets")" href="/Assets">Assets <span class="count @Hide(assetsN)" data-badge="assets" title="Asset items waiting for you">@DeskCounts.Badge(assetsN)</span></a></li>
                         }
                         @if (User.IsApprover())
                         {

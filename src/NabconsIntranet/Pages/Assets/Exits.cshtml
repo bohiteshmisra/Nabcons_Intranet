@@ -1,0 +1,10 @@
+@page
+@model NabconsIntranet.Pages.Assets.ExitsModel
+@{ ViewData["Title"] = "Exit clearance"; }
+<div class="page-head"><div><h1>Exit clearance</h1><p>Opens by itself when a leaving date is recorded for someone who holds assets. Sign-off is possible when nothing is left in their name.</p></div></div>
+<partial name="_AssetTabs" />
+<div class="card table-wrap">@if (Model.Items.Count == 0) { <p class="empty">No clearances.</p> }
+    else { <table class="table compact"><thead><tr><th>Employee</th><th>Leaving on</th><th class="right">Still held</th><th>Status</th><th></th></tr></thead>
+        @foreach (var e in Model.Items) { <tr><td><a href="/Assets/Employee/@e.StaffId">@e.StaffName</a></td><td>@F.DateDot(e.LeavingOn)</td><td class="right">@e.Held</td><td>@if (e.Status == "Open") { <span class="badge warning">open</span> } else { <span class="badge @(e.Status == "Cleared" ? "success" : "neutral")">@e.Status.ToLowerInvariant()</span> <span class="small muted">@e.SignedOffByName @F.DateDot(e.SignedOffAt) @e.Remarks</span> }</td>
+            <td>@if (e.Status == "Open" && Model.CanSign) { <form method="post" asp-page-handler="SignOff" class="inline-form"><input type="hidden" name="id" value="@e.Id" /><label class="offscreen-label" for="x@(e.Id)">Remarks</label><input id="x@(e.Id)" name="remarks" maxlength="500" placeholder="Remarks" /><button class="btn sm success" disabled="@(e.Held > 0)" title="@(e.Held > 0 ? "Assets are still held" : "")">Sign off</button></form> }
+                @if (e.Status == "Cleared") { <a class="btn sm" href="/Assets/Exits?handler=Slip&id=@e.Id">No-dues slip (PDF)</a> }</td></tr> }</table> }</div>

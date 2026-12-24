@@ -1,0 +1,10 @@
+@page
+@model NabconsIntranet.Pages.Assets.ReportsModel
+@{ ViewData["Title"] = "Asset reports"; }
+<div class="page-head"><div><h1>Reports</h1><p>Excel files covering the offices you can see.</p></div></div>
+<partial name="_AssetTabs" />
+<div class="grid halves top">
+    <div class="card"><h2>Assets</h2><ul class="list"><li><a href="/Assets/Stock?handler=Export&format=xlsx">In-stock report</a> (<a href="/Assets/Stock?handler=Export&format=pdf">PDF</a>)</li><li><a href="/Assets/Register?handler=Export">Full register</a></li><li><a href="/Assets/Register?handler=Export&by=employee">Assets by employee</a></li><li><a href="/Assets/Register?handler=Export&by=office">Assets by office</a></li><li><a href="/Assets/Verification">Physical verification and differences</a></li></ul></div>
+    <div class="card"><h2>Requests</h2><ul class="list"><li><a href="/Assets/Reports?handler=Requests&kind=all">All requests and time taken</a></li><li><a href="/Assets/Reports?handler=Requests&kind=purchase">Purchases</a></li><li><a href="/Assets/Reports?handler=Requests&kind=disposal">Disposals</a></li></ul></div>
+    <form method="get" class="card"><h2>Movements in a period</h2><input type="hidden" name="handler" value="Movements" /><div class="field"><label for="f">From *</label><input type="date" id="f" name="from" value="@Model.From" required /></div><div class="field"><label for="t">To *</label><input type="date" id="t" name="to" value="@Model.To" required /></div><button class="btn primary">Download</button></form>
+</div>

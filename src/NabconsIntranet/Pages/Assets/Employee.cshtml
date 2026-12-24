@@ -1,0 +1,9 @@
+@page "{staffId:long}"
+@model NabconsIntranet.Pages.Assets.EmployeeModel
+@{ ViewData["Title"] = "Assets of " + Model.S.FullName; }
+<div class="page-head"><div><h1>@Model.S.FullName</h1><p>@Model.S.EmployeeCode · @Model.S.Designation · @Model.S.Vertical · @Model.S.Location @if (!string.IsNullOrEmpty(Model.S.ActiveTo)) { <span class="badge warning">leaving / left on @F.DateDot(Model.S.ActiveTo)</span> }</p></div></div>
+<partial name="_AssetTabs" />
+<div class="card table-wrap"><h2>Assets held (@Model.Held.Count)</h2><partial name="_AssetTable" model='new NabconsIntranet.Pages.Assets.AssetTableModel(Model.Held, "No assets are recorded for this person.", false)' /></div>
+<div class="card table-wrap mt"><h2>Earlier</h2>
+    @if (Model.Past.Count == 0) { <p class="empty">No earlier assets.</p> }
+    else { <table class="table compact"><thead><tr><th>When</th><th>Asset</th><th>What</th><th>By</th></tr></thead>@foreach (var m in Model.Past) { <tr><td class="nowrap">@F.DateTime(m.At)</td><td><a href="/Assets/Item/@m.AssetId">@m.AssetRef</a></td><td>@m.Action</td><td>@m.ActorName</td></tr> }</table> }</div>

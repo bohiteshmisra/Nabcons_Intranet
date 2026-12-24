@@ -1,0 +1,36 @@
+@page
+@model NabconsIntranet.Pages.Assets.MineModel
+@{ ViewData["Title"] = "My assets"; }
+<div class="page-head"><div><h1>My assets</h1><p>Everything recorded in your name. Tell the custodian if something is missing or wrong.</p></div><div class="actions"><a class="btn primary" href="/Assets/New">New request</a></div></div>
+<partial name="_AssetTabs" />
+@if (Model.StaffId == null) { <div class="alert info">Your account is not linked to a staff directory entry, so assets cannot be shown here. Ask an administrator to link it.</div> }
+@foreach (var i in Model.Verify)
+{
+    <div class="card highlight"><h2>Please verify: @i.AssetRef</h2><p>@i.AssetTitle @(i.SerialNo != null ? "· serial " + i.SerialNo : "") — @i.CycleTitle</p>
+        <form method="post" asp-page-handler="Verify" class="inline-form"><input type="hidden" name="itemId" value="@i.Id" />
+            <label class="offscreen-label" for="v@(i.Id)">What is different</label><input id="v@(i.Id)" name="remarks" maxlength="500" placeholder="If different: what is wrong" />
+            <button class="btn success" name="ok" value="true">I have it, details are correct</button> <button class="btn warning" name="ok" value="false">Something is different</button></form></div>
+}
+@if (Model.Items.Count == 0 && Model.StaffId != null) { <div class="card"><p class="empty">No assets are recorded in your name.</p></div> }
+@foreach (var a in Model.Items)
+{
+    <div class="card @(a.Status == AssetStatus.PendingAck ? "highlight" : "")" id="a@(a.Id)">
+        <div class="card-head"><h2>@a.Ref · @a.Title</h2><span class="badge @AssetStatus.Css(a.Status)">@AssetStatus.Label(a.Status)</span></div>
+        <p>@a.TypeName · serial / IMEI @(a.SerialNo ?? a.Imei1 ?? "not recorded") · condition @AssetCondition.Label(a.Condition).ToLowerInvariant() · @a.OfficeName @if (a.HolderGroup != null) { <text>· for @a.HolderGroup</text> } @if (a.ReturnDueOn != null) { <text>· <strong>return by @F.DateDot(a.ReturnDueOn)</strong></text> } @if (a.ReturnRequestedAt != null) { <span class="badge warning">hand over to the custodian</span> }</p>
+        @if (a.Status == AssetStatus.PendingAck)
+        {
+            <form method="post" asp-page-handler="Ack" class="inline-form"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="rv" value="@a.RowVersion" />
+                <label class="offscreen-label" for="r@(a.Id)">Remarks</label><input id="r@(a.Id)" name="remarks" maxlength="500" placeholder="Accessories received, or what is wrong" />
+                <button class="btn success" name="ok" value="true">I have received it</button> <button class="btn warning" name="ok" value="false" data-confirm="Report that this asset was not received or is not correct?">Not received / not correct</button></form>
+        }
+        else if (a.Status is AssetStatus.Issued or AssetStatus.Shared && a.OpenRequest == 0)
+        {
+            <div class="actions">
+                @if (a.ReturnRequestedAt == null) { <form method="post" asp-page-handler="Return" class="inline"><input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="rv" value="@a.RowVersion" /><button class="btn sm" data-confirm="Tell the custodian that you want to return this asset?">Return it</button></form> }
+                <a class="btn sm" href="/Assets/New?kind=Repair&asset=@a.Id">Report a fault</a> <a class="btn sm" href="/Assets/New?kind=New&replaces=@a.Id">Ask for a replacement</a>
+                <a class="btn sm" href="/Assets/New?kind=Transfer&asset=@a.Id">Transfer to a colleague</a> <a class="btn sm" href="/Assets/New?kind=Loss&asset=@a.Id">Report loss or damage</a>
+            </div>
+        }
+        else if (a.OpenRequest > 0) { <p class="small muted">A request about this asset is open.</p> }
+    </div>
+}

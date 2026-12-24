@@ -1,5 +1,7 @@
 @page
 @model NabconsIntranet.Pages.Profile.IndexModel
+@inject AssetRepository AssetRepo
+@inject AssetOptions AssetSettings
 @{
     ViewData["Title"] = "My Profile";
     var me = Model.Me;
@@ -157,6 +159,15 @@
                 }
             </div>
         </div>
+
+        @if (AssetSettings.Enabled && me.StaffId is long assetStaff && AssetRepo.HeldBy(assetStaff) is { Count: > 0 } held)
+        {
+            <div class="card">
+                <h2>Assets held</h2>
+                <ul class="list">@foreach (var x in held) { <li><strong>@x.Ref</strong> · @x.TypeName · @x.Title <div class="meta">@AssetStatus.Label(x.Status) · @x.OfficeName</div></li> }</ul>
+                <a href="/Assets/Mine">Open My assets</a>
+            </div>
+        }
 
         <div class="card">
             <h2>Preferences</h2>

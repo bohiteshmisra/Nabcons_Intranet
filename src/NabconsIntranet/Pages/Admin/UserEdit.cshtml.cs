@@ -6,7 +6,7 @@ using NabconsIntranet.Infrastructure;
 namespace NabconsIntranet.Pages.Admin;
 
 public class UserEditModel(UserRepository users, MasterRepository masters, AuditService audit, IntranetOptions o,
-    ProfileRepository profiles, StaffRepository staff, PhotoService photos, ComplianceWorkflow compliance) : AppPage
+    ProfileRepository profiles, StaffRepository staff, PhotoService photos, ComplianceWorkflow compliance, AssetAccess assetAccess, AssetRepository assetRepo) : AppPage
 {
     public sealed class InputModel
     {
@@ -92,6 +92,7 @@ public class UserEditModel(UserRepository users, MasterRepository masters, Audit
         Existing.Roles = Infrastructure.Roles.Join(roles);
         Existing.IsActive = Input.IsActive;
         users.Update(Existing, User.UserName(), rotateStamp: rolesChanged);
+        assetAccess.Invalidate();
         compliance.UserChanged();          // a deactivated Compliance Admin loses access at once
         // the vertical changes with the linked directory entry, and is recorded in the profile history
         profiles.SetVerticalByAdmin(Existing.Id, Existing.StaffId, oldVertical, vertical, User.UserName());
@@ -110,6 +111,7 @@ public class UserEditModel(UserRepository users, MasterRepository masters, Audit
     }
 
     public List<StaffMember> StaffOptions => staff.All();
+    public int AssetsHeld => Existing?.StaffId is long s ? assetRepo.HeldBy(s).Count : 0;
     public bool HasPhoto => Existing != null && photos.Exists(Existing.Id);
 
     public IActionResult OnPostLink(long id, long? staffId)

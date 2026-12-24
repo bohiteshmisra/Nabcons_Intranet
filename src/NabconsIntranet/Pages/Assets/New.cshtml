@@ -1,0 +1,54 @@
+@page
+@model NabconsIntranet.Pages.Assets.NewModel
+@{
+    var i = Model.Input; var k = i.Kind ?? AssetKind.New; var ed = Model.Editing;
+    ViewData["Title"] = ed == null ? "New asset request" : "Change " + ed.Number;
+}
+<div class="page-head"><div><h1>@(ed == null ? AssetKind.Label(k) : ed.Number + " — change and send again")</h1>
+    <p>@(k switch { AssetKind.New => "Goes to your recommending officer, then the custodian checks the stock. If nothing is free, IT proposes a purchase for sanction.", AssetKind.Transfer => "After the recommending officer agrees, the new holder acknowledges the asset.", AssetKind.Repair => "IT looks at the fault first. Paid repairs need a sanction.", AssetKind.Loss => "Goes to your recommending officer, IT and the sanctioning authority.", _ => "IT gives a technical opinion, then the proposal goes for sanction." })</p></div></div>
+<partial name="_AssetTabs" />
+@if (ed != null && Model.Why != null) { <div class="alert warning"><strong>Returned:</strong> @Model.Why</div> }
+@if (Model.Error != null) { <div class="alert danger" role="alert">@Model.Error</div> }
+<form method="post" class="card">
+    <input type="hidden" name="Input.Kind" value="@k" /><input type="hidden" name="id" value="@ed?.Id" /><input type="hidden" name="rv" value="@ed?.RowVersion" />
+    @if (Model.Subject != null) { <input type="hidden" name="Input.AssetId" value="@Model.Subject.Id" /><p><strong>@Model.Subject.Ref</strong> · @Model.Subject.TypeName · @Model.Subject.Title · @Model.Subject.HolderShown · @Model.Subject.OfficeName</p> }
+    @foreach (var x in i.AssetIds) { <input type="hidden" name="Input.AssetIds" value="@x" /> }
+    @if (k == AssetKind.Disposal) { <partial name="_AssetTable" model='new NabconsIntranet.Pages.Assets.AssetTableModel(Model.Assets, "")' /> }
+    <div class="form-grid">
+        @if (k is AssetKind.New or AssetKind.Transfer)
+        {
+            <div class="field"><label for="ben">@(k == AssetKind.New ? "For whom *" : "New holder *")</label><select id="ben" name="Input.BeneficiaryStaffId" required><option value="">Choose…</option>@foreach (var s in Model.Staff) { <option value="@s.StaffId" selected="@(i.BeneficiaryStaffId == s.StaffId)">@s.FullName (@s.EmployeeCode)@(s.Location != null ? " · " + s.Location : "")</option> }</select></div>
+        }
+        @if (k == AssetKind.New)
+        {
+            <div class="field"><label for="type">Type *</label><select id="type" name="Input.TypeId" required><option value="">Choose…</option>@foreach (var t in Model.Types) { <option value="@t.Id" selected="@(i.TypeId == t.Id)">@t.Name</option> }</select></div>
+            <div class="field"><label for="qty">Quantity *</label><input type="number" id="qty" name="Input.Quantity" value="@i.Quantity" min="1" max="50" required /></div>
+            <div class="field"><label for="office">Office *</label><select id="office" name="Input.OfficeId" required><option value="">Choose…</option>@foreach (var o in Model.Offices) { <option value="@o.Id" selected="@(i.OfficeId == o.Id)">@o.Name</option> }</select></div>
+            <div class="field"><label for="req">Required by</label><input type="date" id="req" name="Input.RequiredBy" value="@i.RequiredBy" /></div>
+            <div class="field"><label for="ret">Temporary: return on</label><input type="date" id="ret" name="Input.ReturnOn" value="@i.ReturnOn" /><span class="hint">Blank for permanent use.</span></div>
+            <div class="field"><label for="grp">Shared use: team or purpose</label><input id="grp" name="Input.SharedGroup" value="@i.SharedGroup" maxlength="100" placeholder="e.g. PMU, meeting room" /></div>
+            @if (Model.MyAssets.Count > 0 || i.ReplacesAssetId != null) { <div class="field"><label for="rep">Replaces</label><select id="rep" name="Input.ReplacesAssetId"><option value="">No, this is additional</option>@foreach (var a in Model.MyAssets) { <option value="@a.Id" selected="@(i.ReplacesAssetId == a.Id)">@a.Ref · @a.Title</option> }</select></div> }
+        }
+        @if (k == AssetKind.Loss)
+        {
+            <div class="field"><label for="inc">Date of the incident *</label><input type="date" id="inc" name="Input.IncidentDate" value="@i.IncidentDate" required /></div>
+            <div class="field"><label for="pol">Police report reference (loss or theft)</label><input id="pol" name="Input.PoliceRef" value="@i.PoliceRef" maxlength="100" /></div>
+        }
+        @if (k is AssetKind.New or AssetKind.Transfer or AssetKind.Loss)
+        {
+            <div class="field"><label for="rec">Recommending officer *</label><select id="rec" name="Input.RecommenderUserId" required><option value="">Choose…</option>@foreach (var u in Model.Approvers) { <option value="@u.Id" selected="@(i.RecommenderUserId == u.Id)">@u.DisplayName</option> }</select></div>
+        }
+    </div>
+    <div class="field"><label for="pur">@(k switch { AssetKind.Repair => "What is wrong", AssetKind.Loss => "What happened", AssetKind.Disposal => "Condition and reason", _ => "Purpose" }) *</label><textarea id="pur" name="Input.Purpose" rows="4" maxlength="2000" required>@i.Purpose</textarea></div>
+    @if (k == AssetKind.New) { <div class="field"><label for="spec">Special specification (if any)</label><textarea id="spec" name="Input.Specification" rows="2" maxlength="1000">@i.Specification</textarea></div> }
+    <div class="actions"><button class="btn primary" type="submit">Submit</button></div>
+</form>
+@if (k == AssetKind.New)
+{
+    <div class="grid halves top mt">
+        <div class="card table-wrap"><h2>Free to issue now</h2>
+            @if (Model.Free.Count == 0) { <p class="empty">Nothing is free at the moment; IT will propose a purchase if the request is recommended.</p> }
+            else { <table class="table compact"><thead><tr><th>Office</th><th>Type</th><th class="right">Free</th></tr></thead>@foreach (var x in Model.Free) { <tr><td>@x.Name</td><td>@x.Name2</td><td class="right">@x.N</td></tr> }</table> }</div>
+        <div class="card"><h2>You already hold</h2>@if (Model.MyAssets.Count == 0) { <p class="empty">Nothing is recorded in your name.</p> } else { <ul class="list">@foreach (var a in Model.MyAssets) { <li>@a.Ref · @a.TypeName · @a.Title</li> }</ul> }</div>
+    </div>
+}

@@ -1,0 +1,109 @@
+@page "{id:long}"
+@model NabconsIntranet.Pages.Assets.RequestModel
+@{
+    var r = Model.R; ViewData["Title"] = r.Number; var can = Model.Can; bool C(params string[] a) => a.Any(can.Contains);
+    var plain = new[] { "Recommend", "ApproveIssue", "Sanction", "AssessRepair", "AssessNoRepair", "Return", "Reject", "Withdraw", "CancelRequest", "AcknowledgePaper" }.Where(can.Contains).ToList();
+    string Css(string a) => a switch { "Reject" or "CancelRequest" => "danger", "Return" or "Withdraw" or "AssessNoRepair" => "warning", _ => "success" };
+}
+<div class="page-head"><div><h1>@r.Number</h1><p>@r.What @(r.BeneficiaryName != null ? "for " + r.BeneficiaryName : "") · @r.OfficeName · <span class="badge @AssetStep.Css(r.Status)">@AssetStep.Label(r.Status)</span> @(r.With != "" ? "· with " + r.With : "")</p></div>
+    <div class="actions">@if (Model.Slip) { <a class="btn" href="/Assets/Request/@r.Id?handler=Handover">Handover slip (PDF)</a> } @if (r.Status == AssetStep.Returned && Model.Mine) { <a class="btn primary" href="/Assets/New?id=@r.Id">Change and send again</a> }</div></div>
+<partial name="_AssetTabs" />
+@if (Model.Blocked != null) { <div class="alert info">@Model.Blocked</div> }
+@if (r.Status == AssetStep.Ack) { <div class="alert info">The holder acknowledges the asset on "My assets". If they have no portal account, the custodian records the signed slip.</div> }
+@if (r.Status == AssetStep.OldReturn) { <div class="alert info">The new asset is acknowledged. This request closes when the custodian receives the old asset <a href="/Assets/Item/@r.ReplacesAssetId">back</a>.</div> }
+<div class="grid halves top">
+    <div class="card"><h2>Request</h2>
+        <table class="table compact asset-facts">
+            <tr><th>Raised by</th><td>@r.RaisedByName, @F.DateTime(r.CreatedAt)</td></tr>
+            <tr><th>@(r.Kind switch { AssetKind.Repair => "Fault", AssetKind.Loss => "What happened", AssetKind.Disposal => "Condition and reason", _ => "Purpose" })</th><td class="pre">@r.Purpose</td></tr>
+            @if (r.Specification != null) { <tr><th>Specification</th><td class="pre">@r.Specification</td></tr> }
+            @if (r.SharedGroup != null) { <tr><th>Shared use</th><td>@r.SharedGroup</td></tr> }
+            @if (r.RequiredBy != null) { <tr><th>Required by</th><td>@F.DateDot(r.RequiredBy)</td></tr> }
+            @if (r.ReturnOn != null) { <tr><th>Temporary, return on</th><td>@F.DateDot(r.ReturnOn)</td></tr> }
+            @if (r.ReplacesAssetId != null) { <tr><th>Replaces</th><td><a href="/Assets/Item/@r.ReplacesAssetId">@Model.Old?.Ref</a> @Model.Old?.Title</td></tr> }
+            @if (r.IncidentDate != null) { <tr><th>Incident</th><td>@F.DateDot(r.IncidentDate) @(r.PoliceRef != null ? "· police report " + r.PoliceRef : "")</td></tr> }
+            @if (r.RecommenderName != null) { <tr><th>Recommending officer</th><td>@r.RecommenderName</td></tr> }
+            @if (r.Proposal != null) { <tr><th>@(r.Kind == AssetKind.New ? "Purchase proposal" : "Technical opinion")</th><td class="pre">@r.Proposal</td></tr> }
+            @if (r.EstimatedPaise != null) { <tr><th>@(r.Kind is AssetKind.Loss or AssetKind.Disposal ? "Book value" : "Estimated cost")</th><td>@Paise.Format(r.EstimatedPaise)</td></tr> }
+            @if (r.BudgetHead != null) { <tr><th>Budget head</th><td>@r.BudgetHead</td></tr> }
+            @if (r.Sanction1Name != null) { <tr><th>Sanctioning authority</th><td>@r.Sanction1Name@(r.Sanction2Name != null ? ", then " + r.Sanction2Name : "") @(r.SanctionedPaise != null ? "· sanctioned " + Paise.Format(r.SanctionedPaise) : "")</td></tr> }
+            @if (r.OrderRef != null) { <tr><th>Order</th><td>@r.OrderRef · @r.OrderVendor · @F.DateDot(r.OrderDate) · @Paise.Format(r.OrderPaise) · received @r.ReceivedQty of @r.PurchaseQty</td></tr> }
+            @if (Model.Invoice != null) { <tr><th>Invoice</th><td><a href="/Inward/Item/@r.InvoiceItemId">@Model.Invoice</a></td></tr> }
+            @if (r.DisposalMethod != null) { <tr><th>Disposal</th><td>@r.DisposalMethod · @F.DateDot(r.DisposalDate) @r.DisposalBuyer @Paise.Format(r.DisposalPaise) @(r.DataWiped ? "· data wiped" : "")</td></tr> }
+            @if (r.Outcome != null) { <tr><th>Outcome</th><td>@r.Outcome</td></tr> }
+        </table>
+        @if (Model.Assets.Count > 0) { <h3>Assets</h3><div class="table-wrap"><partial name="_AssetTable" model='new NabconsIntranet.Pages.Assets.AssetTableModel(Model.Assets, "")' /></div> }
+        <h3>Files</h3>
+        @if (Model.Files.Count == 0) { <p class="empty">No files.</p> } else { <ul class="att-list">@foreach (var f in Model.Files) { <li><a href="/Assets/File/@f.Id">@f.OriginalFileName</a> <span class="small muted">@f.UploadedByName, @F.DateTime(f.UploadedAt)</span></li> }</ul> }
+        @if (r.IsOpen) { <form method="post" asp-page-handler="Attach" enctype="multipart/form-data" class="inline-form"><label class="offscreen-label" for="up">Files</label><input type="file" id="up" name="uploads" multiple accept="@Model.Accept" /><button class="btn sm">Add files</button></form> }
+    </div>
+    <div>
+        @if (C("Reserve"))
+        {
+            <form method="post" class="card action-panel"><h2>Stock check: @Model.Need needed at @r.OfficeName</h2><input type="hidden" name="rv" value="@r.RowVersion" />
+                @if (Model.FreeHere.Count == 0) { <p>No @r.TypeName is free to issue here.</p> } else { <div class="table-wrap"><partial name="_AssetTable" model='new NabconsIntranet.Pages.Assets.AssetTableModel(Model.FreeHere, "", false, true)' /></div> }
+                @if (Model.Elsewhere.Count > 0) { <p class="small">Free at other offices: @string.Join(", ", Model.Elsewhere.Select(x => $"{x.Name} ({x.N})")). Ask that custodian to send it here first (on the asset page).</p> }
+                <div class="field"><label for="sr">Remarks</label><input id="sr" name="Input.Remarks" maxlength="1000" /></div>
+                @if (Model.FreeHere.Count > 0) { <button class="btn success" name="act" value="Reserve">Reserve the ticked assets</button> } <button class="btn warning" name="act" value="NotAvailable">Not enough in stock: send for purchase</button></form>
+        }
+        @if (C("Propose", "AssessPaid", "AssessForward"))
+        {
+            var act = can.First(a => a is "Propose" or "AssessPaid" or "AssessForward");
+            <form method="post" class="card action-panel"><h2>@(act switch { "Propose" => $"Purchase proposal for {r.PurchaseQty} unit(s)", "AssessPaid" => "Paid repair", _ => "Technical opinion" })</h2><input type="hidden" name="rv" value="@r.RowVersion" /><input type="hidden" name="act" value="@act" />
+                @if (act != "AssessForward") { <div class="field"><label for="est">Estimated cost, total (₹) *</label><input id="est" name="Input.Estimate" value="@(act == "Propose" ? Paise.Plain(r.EstimatedPaise) : "")" inputmode="decimal" required /></div> }
+                <div class="field"><label for="pro">@(act == "Propose" ? "Specification and reason" : "Technical opinion") *</label><textarea id="pro" name="Input.Proposal" rows="4" maxlength="2000" required>@r.Proposal</textarea></div>
+                <button class="btn success">@AssetRegister.ActionLabels[act]</button></form>
+        }
+        @if (C("ConfirmBudget"))
+        {
+            <form method="post" class="card action-panel"><h2>Budget check: @Paise.Format(r.EstimatedPaise)</h2><input type="hidden" name="rv" value="@r.RowVersion" /><input type="hidden" name="act" value="ConfirmBudget" />
+                <div class="field"><label for="bh">Budget head *</label><input id="bh" name="Input.BudgetHead" maxlength="150" required /></div><div class="field"><label for="br">Remarks</label><input id="br" name="Input.Remarks" maxlength="1000" /></div><button class="btn success">Budget is available</button></form>
+        }
+        @if (C("RecordOrder") && r.ReceivedQty == 0)
+        {
+            <form method="post" class="card action-panel"><h2>@(r.OrderRef == null ? "Record the order" : "Correct the order")</h2><p class="small muted">Sanctioned: @Paise.Format(r.SanctionedPaise). A higher order value goes back for a fresh sanction.</p><input type="hidden" name="rv" value="@r.RowVersion" /><input type="hidden" name="act" value="RecordOrder" />
+                <div class="form-grid"><div class="field"><label for="or">PO / GeM reference *</label><input id="or" name="Input.OrderRef" value="@r.OrderRef" maxlength="100" required /></div><div class="field"><label for="ov">Vendor *</label><input id="ov" name="Input.OrderVendor" value="@r.OrderVendor" maxlength="200" required /></div>
+                <div class="field"><label for="od">Order date *</label><input type="date" id="od" name="Input.OrderDate" value="@r.OrderDate" required /></div><div class="field"><label for="oa">Order value, total (₹) *</label><input id="oa" name="Input.OrderValue" value="@Paise.Plain(r.OrderPaise)" inputmode="decimal" required /></div>
+                <div class="field"><label for="oi">Inward number of the invoice</label><input id="oi" name="Input.InvoiceNumber" value="@r.InvoiceNumber" maxlength="40" /></div></div><button class="btn success">Save order</button></form>
+        }
+        @if (C("Receive") && r.ReceivedQty < r.PurchaseQty)
+        {
+            <form method="post" class="card action-panel mt"><h2>Receive: @(r.PurchaseQty - r.ReceivedQty) to come</h2><p class="small muted">Enter only units that were inspected and work. Each is registered and kept for this request.</p><input type="hidden" name="rv" value="@r.RowVersion" /><input type="hidden" name="act" value="Receive" />
+                <div class="form-grid"><div class="field"><label for="mk">Make *</label><input id="mk" name="Input.Make" maxlength="80" required /></div><div class="field"><label for="md">Model *</label><input id="md" name="Input.Model" maxlength="120" required /></div>
+                <div class="field"><label for="uv">Value per unit (₹)</label><input id="uv" name="Input.UnitValue" inputmode="decimal" /></div><div class="field"><label for="ww">Warranty ends</label><input type="date" id="ww" name="Input.WarrantyEnd" /></div><div class="field"><label for="sp">Storage place *</label><input id="sp" name="Input.StoragePlace" maxlength="120" required /></div></div>
+                <div class="field"><label for="un">One unit per line *</label><textarea id="un" name="Input.Units" rows="4" required></textarea><span class="hint">Serial number, asset tag (if allotted). Phones: IMEI 1, IMEI 2, tag.</span></div><button class="btn success">Receive units</button></form>
+        }
+        @if (C("Issue") && Model.ToIssue.Count > 0)
+        {
+            <form method="post" class="card action-panel mt"><h2>Hand over to @r.BeneficiaryName</h2><input type="hidden" name="rv" value="@r.RowVersion" /><input type="hidden" name="act" value="Issue" />
+                <div class="table-wrap"><partial name="_AssetTable" model='new NabconsIntranet.Pages.Assets.AssetTableModel(Model.ToIssue, "", false, true)' /></div>
+                <div class="field"><label for="hr">Remarks (accessories)</label><input id="hr" name="Input.Remarks" maxlength="1000" /></div><button class="btn success">Issue the ticked assets</button></form>
+        }
+        @if (C("RepairDone"))
+        {
+            <form method="post" class="card action-panel"><h2>Result of the repair</h2><input type="hidden" name="rv" value="@r.RowVersion" /><input type="hidden" name="act" value="RepairDone" />
+                <div class="field"><label for="rs">Result *</label><select id="rs" name="Input.Result" required>@if (Model.Assets.Any(a => a.HolderStaffId != null)) { <option value="holder">Repaired, back with the holder</option> }<option value="store">Repaired, to the store</option><option value="failed">Not successful: out of service</option></select></div>
+                <div class="field"><label for="rx">Remarks</label><input id="rx" name="Input.Remarks" maxlength="1000" /></div><button class="btn success">Save</button></form>
+        }
+        @if (C("RecordDisposal"))
+        {
+            <form method="post" class="card action-panel"><h2>Record the disposal</h2><input type="hidden" name="rv" value="@r.RowVersion" /><input type="hidden" name="act" value="RecordDisposal" />
+                <div class="form-grid"><div class="field"><label for="dm">Method *</label><select id="dm" name="Input.DisposalMethod" required>@foreach (var m in new[] { "Sale", "Buyback", "E-waste recycler", "Write-off", "Returned to owner" }) { <option>@m</option> }</select></div>
+                <div class="field"><label for="dd">Date *</label><input type="date" id="dd" name="Input.DisposalDate" required /></div><div class="field"><label for="db">Buyer / recycler</label><input id="db" name="Input.DisposalBuyer" maxlength="200" /></div><div class="field"><label for="dv">Value received (₹)</label><input id="dv" name="Input.DisposalValue" inputmode="decimal" /></div></div>
+                <label class="check"><input type="checkbox" name="Input.DataWiped" value="true" /> The data on every device with storage has been wiped, or the disk destroyed</label><button class="btn success">Save</button></form>
+        }
+        @if (plain.Count > 0)
+        {
+            <form method="post" class="card action-panel mt"><h2>Decide</h2><input type="hidden" name="rv" value="@r.RowVersion" />
+                <div class="field"><label for="rem">Remarks</label><textarea id="rem" name="Input.Remarks" rows="3" maxlength="1000"></textarea><span class="hint">Required to return, reject or cancel.</span></div>
+                <div class="actions">@foreach (var a in plain) { <button class="btn @Css(a)" name="act" value="@a">@AssetRegister.ActionLabels[a]</button> }</div></form>
+        }
+        @if (User.IsAdmin() && r.Status is (AssetStep.Recommend or AssetStep.Sanction or AssetStep.Sanction2))
+        {
+            <form method="post" asp-page-handler="Reassign" class="card mt"><h2>Reassign (Administrator)</h2><input type="hidden" name="rv" value="@r.RowVersion" />
+                <div class="field"><label for="ru">To *</label><select id="ru" name="toUserId" required><option value="">Choose…</option>@foreach (var p in Model.Approvers) { <option value="@p.Id">@p.DisplayName</option> }</select></div>
+                <div class="field"><label for="rw">Reason *</label><input id="rw" name="reason" maxlength="500" required /></div><button class="btn">Reassign</button></form>
+        }
+        <div class="card mt"><h2>History</h2><ol class="timeline">@foreach (var h in Model.History) { <li><strong>@(AssetRegister.ActionLabels.GetValueOrDefault(h.Action, h.Action))</strong> → @AssetStep.Label(h.ToStatus)<div class="small muted">@h.ActorName@(h.ActorRole != null ? $" ({h.ActorRole})" : ""), @F.DateTime(h.At)</div>@if (h.Remarks != null) { <div class="pre">@h.Remarks</div> }</li> }</ol></div>
+    </div>
+</div>

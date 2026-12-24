@@ -1,0 +1,19 @@
+@page
+@model NabconsIntranet.Pages.Assets.AccessModel
+@{ ViewData["Title"] = "Asset access"; }
+<div class="page-head"><div><h1>Asset access</h1><p>Who keeps the stock of each office and who approves. You cannot change your own access.</p></div></div>
+<partial name="_AssetTabs" />
+@if (Model.NoCustodian.Count > 0) { <div class="alert warning">No active Asset Custodian for: @string.Join(", ", Model.NoCustodian).</div> }
+@foreach (var r in new[] { AssetRole.It, AssetRole.Finance }.Where(r => !Model.Members.Any(m => m.Role == r && m.IsActive))) { <div class="alert warning">No active @AssetRole.Label(r): requests will wait at that step.</div> }
+<form method="post" asp-page-handler="Itc" class="card"><h2>ITC group</h2>
+    @if (Model.Itc == null) { <div class="alert warning">No vertical is set as the ITC group, so nobody has the right through it.</div> } else { <p>Everyone in the vertical <strong>@Model.Itc</strong> (@Model.ItcCount active user(s)) can add assets to stock for any office and see the in-stock report. They cannot issue or approve through this right.</p> }
+    <div class="field"><label for="itc">Vertical of the ITC group</label><select id="itc" name="verticalId"><option value="0">Match by the name in the settings (@Model.ItcName)</option>@foreach (var v in Model.Verticals) { <option value="@v.Id" selected="@(v.Name == Model.Itc)">@v.Name</option> }</select></div><button class="btn primary">Save</button></form>
+<div class="grid halves top mt">
+    <div class="card table-wrap"><h2>Current access</h2>@if (Model.Members.Count == 0) { <p class="empty">No grants yet.</p> }
+        else { <table class="table compact"><thead><tr><th>User</th><th>Role</th><th>Office</th><th>Granted</th><th></th></tr></thead>@foreach (var m in Model.Members) { <tr class="@(m.IsActive ? "" : "muted")"><td>@m.DisplayName <span class="small muted">@m.Username</span>@if (!m.IsActive) { <span class="badge danger">inactive</span> }</td><td>@AssetRole.Label(m.Role)</td><td>@m.OfficeName</td><td class="small">@m.GrantedByName, @F.DateDot(m.GrantedAt)</td><td>@if (m.UserId != User.UserId()) { <form method="post" asp-page-handler="Revoke"><input type="hidden" name="memberId" value="@m.Id" /><button class="btn sm">Remove</button></form> }</td></tr> }</table> }</div>
+    <form method="post" asp-page-handler="Grant" class="card"><h2>Give access</h2>
+        <div class="field"><label for="gu">User *</label><select id="gu" name="userId" required><option value="">Choose…</option>@foreach (var u in Model.Users) { <option value="@u.Id">@u.DisplayName (@u.Username)</option> }</select></div>
+        <div class="field"><label for="gr">Role *</label><select id="gr" name="role" data-switch="role" required>@foreach (var r in AssetRole.Labels) { <option value="@r.Key">@r.Value</option> }</select></div>
+        <div class="field" data-when-role="Custodian"><label for="go">Office</label><select id="go" name="officeId"><option value="0">All offices</option>@foreach (var o in Model.Offices) { <option value="@o.Id">@o.Name</option> }</select></div><button class="btn primary">Give access</button></form>
+</div>
+<div class="card table-wrap mt"><h2>History (latest 100)</h2><table class="table compact"><thead><tr><th>When</th><th>User</th><th>Change</th><th>Role</th><th>Office</th><th>By</th></tr></thead>@foreach (var h in Model.History) { <tr><td class="nowrap">@F.DateTime(h.At)</td><td>@h.DisplayName</td><td>@h.Action</td><td>@AssetRole.Label(h.Role)</td><td>@h.OfficeName</td><td>@h.ActorName</td></tr> }</table></div>

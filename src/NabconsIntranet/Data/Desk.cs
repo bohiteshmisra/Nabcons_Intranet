@@ -10,15 +10,18 @@ namespace NabconsIntranet.Data;
 public sealed record DeskCounts(long Unread, long Inbox, long RequestsReturned, long Registrations, long VerticalChanges,
     long NewLeads, long MyLeadsDue, long ENotesPending, long ENotesMine, long BoardNew = 0,
     long ComplianceMine = 0, long ComplianceCell = 0, bool ComplianceAssigned = false,
-    long InwardMine = 0, long InwardUnassigned = 0, long InvoiceQueue = 0, bool InwardAssigned = false)
+    long InwardMine = 0, long InwardUnassigned = 0, long InvoiceQueue = 0, bool InwardAssigned = false,
+    long AssetApprovals = 0, long AssetAcks = 0, long AssetCustody = 0)
 {
     public long AdminPending => Registrations + VerticalChanges;
     /// <summary>Items waiting for the user's action (the "My Desk (n)" badge).</summary>
-    public long Total => Inbox + RequestsReturned + Registrations + VerticalChanges + NewLeads + MyLeadsDue + ENotesPending + ENotesMine + Compliance + Inward;
+    public long Total => Inbox + RequestsReturned + Registrations + VerticalChanges + NewLeads + MyLeadsDue + ENotesPending + ENotesMine + Compliance + Inward + Assets;
     /// <summary>Compliance items waiting for the user: own action points needing attention, plus the Cell queue for Compliance Admins.</summary>
     public long Compliance => ComplianceMine + ComplianceCell;
     /// <summary>Inward items waiting for the user: held by them and needing attention, the registry queue (operators), the Accounts queue.</summary>
     public long Inward => InwardMine + InwardUnassigned + InvoiceQueue;
+    /// <summary>Asset items waiting for the user: request steps, own acknowledgements, returns and transfers to receive.</summary>
+    public long Assets => AssetApprovals + AssetAcks + AssetCustody;
     public string Token { get; init; } = "";
     public static string Badge(long n) => n > 99 ? "99+" : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -97,6 +100,10 @@ public sealed class DeskView
     public List<InwardItem> InwardMine { get; init; } = new();
     public List<InwardItem> InwardUnassigned { get; init; } = new();
     public List<InwardItem> InvoiceQueue { get; init; } = new();
+    public bool ShowAssets { get; init; }
+    public List<AssetRequest> AssetRequests { get; init; } = new();
+    public List<Asset> AssetAcks { get; init; } = new();
+    public List<Asset> AssetCustody { get; init; } = new();
 }
 
 /// <summary>
@@ -104,7 +111,7 @@ public sealed class DeskView
 /// the cache entry is dropped as soon as a relevant write bumps the user's or the queue's change marker.
 /// </summary>
 public sealed class DeskService(Db db, ChangeTracker tracker, LeadAccess leads, INotificationService notifications, Fmt fmt, ENoteOptions enote, BoardOptions board,
-    ComplianceAccess compliance, ComplianceRepository complianceRepo, InwardAccess inward, InwardRepository inwardRepo)
+    ComplianceAccess compliance, ComplianceRepository complianceRepo, InwardAccess inward, InwardRepository inwardRepo, AssetAccess assets, AssetRepository assetRepo)
 {
     private sealed record Entry(DeskCounts Counts, string Roles, long Seq, long ComputedTicks);
     private readonly ConcurrentDictionary<long, Entry> _cache = new();
@@ -118,9 +125,10 @@ public sealed class DeskService(Db db, ChangeTracker tracker, LeadAccess leads, 
         yield return ChangeTracker.BoardQueue;
         if (compliance.IsAdmin(u)) yield return ChangeTracker.ComplianceQueue;
         if (inward.IsAccounts(u) || inward.IsOperator(u)) yield return ChangeTracker.InwardQueue;
+        if (assets.Options.Enabled) yield return ChangeTracker.AssetQueue;
     }
 
-    private string RoleKey(ClaimsPrincipal u) => $"{u.IsAdmin()}|{u.IsApprover()}|{leads.CanManage(u)}|{u.Vertical()}|{compliance.GrantOf(u.UserId())}|{inward.RoleKey(u)}";
+    private string RoleKey(ClaimsPrincipal u) => $"{u.IsAdmin()}|{u.IsApprover()}|{leads.CanManage(u)}|{u.Vertical()}|{compliance.GrantOf(u.UserId())}|{inward.RoleKey(u)}|{assets.RoleKey(u)}";
 
     public DeskCounts Counts(ClaimsPrincipal u)
     {
@@ -182,9 +190,10 @@ public sealed class DeskService(Db db, ChangeTracker tracker, LeadAccess leads, 
               CASE WHEN @inw = 1 THEN {InwardRepository.DeskQueueSql} ELSE 0 END AS InvoiceQueue,
               CASE WHEN @inw = 1 THEN {InwardRepository.DeskAssignedSql} ELSE 0 END AS InwardAssigned
             """, Args(u)).First();
+        var (approvals, acks, custody) = assetRepo.DeskCounts(u);
         var c = new DeskCounts(r.Unread, r.Inbox, r.Returned, r.Registrations, r.VerticalChanges, r.NewLeads, r.MyLeadsDue, r.ENotesPending, r.ENotesMine, r.BoardNew,
-            r.ComplianceMine, r.ComplianceCell, r.ComplianceAssigned > 0, r.InwardMine, r.InwardUnassigned, r.InvoiceQueue, r.InwardAssigned > 0);
-        return c with { Token = Hash($"{tracker.Boot}|{u.UserId()}|{c.Unread}|{c.Total}|{c.Inbox}|{c.AdminPending}|{c.NewLeads}|{c.ENotesPending}|{c.ENotesMine}|{c.BoardNew}|{c.ComplianceMine}|{c.ComplianceCell}|{c.ComplianceAssigned}|{c.InwardMine}|{c.InwardUnassigned}|{c.InvoiceQueue}|{c.InwardAssigned}") };
+            r.ComplianceMine, r.ComplianceCell, r.ComplianceAssigned > 0, r.InwardMine, r.InwardUnassigned, r.InvoiceQueue, r.InwardAssigned > 0, approvals, acks, custody);
+        return c with { Token = Hash($"{tracker.Boot}|{u.UserId()}|{c.Unread}|{c.Total}|{c.Inbox}|{c.AdminPending}|{c.NewLeads}|{c.ENotesPending}|{c.ENotesMine}|{c.BoardNew}|{c.ComplianceMine}|{c.ComplianceCell}|{c.ComplianceAssigned}|{c.InwardMine}|{c.InwardUnassigned}|{c.InvoiceQueue}|{c.InwardAssigned}|{c.AssetApprovals}|{c.AssetAcks}|{c.AssetCustody}") };
     }
 
     private static readonly string OpenExcluded = LeadRepository.ClosedSql;
@@ -281,6 +290,10 @@ public sealed class DeskService(Db db, ChangeTracker tracker, LeadAccess leads, 
             InwardMine = counts.InwardMine > 0 ? inwardRepo.DeskMine(u) : new(),
             InwardUnassigned = counts.InwardUnassigned > 0 ? inwardRepo.DeskUnassigned(u) : new(),
             InvoiceQueue = counts.InvoiceQueue > 0 ? inwardRepo.DeskQueue(u) : new(),
+            ShowAssets = assets.Options.Enabled && counts.Assets > 0,
+            AssetRequests = counts.AssetApprovals > 0 ? assetRepo.RequestsWaiting(u).Where(r => r.Status != AssetStep.Ack || r.CurrentUserId != uid).Take(10).ToList() : new(),
+            AssetAcks = counts.AssetAcks > 0 && assets.StaffIdOf(u) is long st ? assetRepo.HeldBy(st).Where(x => x.Status == AssetStatus.PendingAck).Take(10).ToList() : new(),
+            AssetCustody = counts.AssetCustody > 0 ? assetRepo.ReturnsWaiting(u).Concat(assetRepo.TransitTo(u)).Take(10).ToList() : new(),
         };
     }
 

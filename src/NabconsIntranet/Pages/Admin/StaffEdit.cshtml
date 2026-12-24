@@ -13,6 +13,7 @@
 </div>
 <form method="post" class="card" asp-route-id="@(isNew ? null : Model.Id)">
     <partial name="_Errors" />
+    @if (Model.AssetsHeld > 0) { <div class="alert info"><a href="/Assets/Employee/@Model.Id">@Model.AssetsHeld asset(s)</a> are recorded in this person's name. Setting "Active to" opens an exit clearance; changing the office asks the custodian whether the assets move too.</div> }
     <div class="form-grid">
         <div class="field"><label asp-for="Input.EmployeeCode"></label>@if (isNew) { <input asp-for="Input.EmployeeCode" /> } else { <input asp-for="Input.EmployeeCode" readonly /> }</div>
         <div class="field"><label asp-for="Input.FullName"></label><input asp-for="Input.FullName" /></div>

@@ -1,0 +1,35 @@
+@page
+@model NabconsIntranet.Pages.Assets.IndexModel
+@{ ViewData["Title"] = "Assets"; var m = Model; long S(string s) => m.Status.FirstOrDefault(x => x.Name == s)?.N ?? 0; }
+<div class="page-head"><div><h1>Assets</h1><p>@m.Active.ToString("N0") asset(s) in the offices you can see.</p></div></div>
+<partial name="_AssetTabs" />
+@if (m.NoCustodian.Count > 0 && User.IsAdmin()) { <div class="alert warning">No Asset Custodian for: @string.Join(", ", m.NoCustodian). Requests for these offices will wait. <a href="/Assets/Access">Give access</a></div> }
+@if (User.IsAdmin() && m.NoItc) { <div class="alert warning">No vertical is set as the ITC group, so its members cannot add assets yet. <a href="/Assets/Access">Choose the vertical</a></div> }
+<div class="grid stats">
+    <a class="stat" href="/Assets/Stock?Free=yes"><div class="n">@m.Types.Sum(t => t.N2)</div><div class="l">Free to issue</div></a>
+    <a class="stat" href="/Assets/Stock"><div class="n">@S(AssetStatus.InStock)</div><div class="l">In stock</div></a>
+    <a class="stat" href="/Assets/Register?Status=Issued"><div class="n">@(S(AssetStatus.Issued) + S(AssetStatus.Shared))</div><div class="l">Issued and shared</div></a>
+    <a class="stat @(S(AssetStatus.ToVerify) > 0 ? "stat-danger" : "")" href="/Assets/Register?Status=ToVerify"><div class="n">@S(AssetStatus.ToVerify)</div><div class="l">To verify</div></a>
+    <a class="stat" href="/Assets/Register?Status=DisposalRequested"><div class="n">@S(AssetStatus.DisposalRequested)</div><div class="l">Disposal requested</div></a>
+    <a class="stat @(m.Leavers > 0 ? "stat-danger" : "")" href="/Assets/Register?Flag=left"><div class="n">@m.Leavers</div><div class="l">Held by people who have left</div></a>
+    <a class="stat" href="/Assets/Register?Flag=unmatched"><div class="n">@m.Unmatched</div><div class="l">Holder not matched</div></a>
+    <div class="stat"><div class="n">@m.Overdue</div><div class="l">Temporary issues overdue</div></div>
+    <div class="stat"><div class="n">@m.Expiring</div><div class="l">Warranty / AMC ending in @m.Days days</div></div>
+    <div class="stat"><div class="n">@m.Old</div><div class="l">Past replacement age</div></div>
+</div>
+<div class="grid halves top mt">
+    <div class="card table-wrap"><h2>By office</h2>
+        <table class="table compact"><thead><tr><th>Office</th><th class="right">Assets</th><th class="right">Free to issue</th><th class="right">To verify</th></tr></thead>
+            @foreach (var x in m.Offices) { <tr><td>@x.Name</td><td class="right">@x.N</td><td class="right">@x.N2</td><td class="right">@x.N3</td></tr> }</table></div>
+    <div>
+        <div class="card table-wrap"><h2>By type</h2>
+            <table class="table compact"><thead><tr><th>Type</th><th class="right">Assets</th><th class="right">Free to issue</th><th class="right">To verify</th></tr></thead>
+                @foreach (var x in m.Types) { <tr><td>@x.Name</td><td class="right">@x.N</td><td class="right">@x.N2</td><td class="right">@x.N3</td></tr> }</table></div>
+        <div class="card table-wrap mt"><h2>Open requests by step</h2>
+            @if (m.Steps.Count == 0) { <p class="empty">No open requests.</p> }
+            else { <table class="table compact"><thead><tr><th>Step</th><th class="right">Requests</th><th class="right">Waiting over @m.EscalateDays days</th></tr></thead>
+                @foreach (var x in m.Steps) { <tr><td><a href="/Assets/Requests?view=all&status=@x.Name">@AssetStep.Label(x.Name)</a></td><td class="right">@x.N</td><td class="right">@x.N2</td></tr> }</table> }</div>
+        @if (m.Low.Count > 0) { <div class="card table-wrap mt"><h2>Low stock</h2><table class="table compact"><thead><tr><th>Office</th><th>Type</th><th class="right">Free</th><th class="right">Minimum</th></tr></thead>@foreach (var x in m.Low) { <tr><td>@x.Name</td><td>@x.Name2</td><td class="right">@x.N</td><td class="right">@x.N2</td></tr> }</table></div> }
+        @if (m.Verticals.Count > 0) { <div class="card table-wrap mt"><h2>Held, by vertical</h2><table class="table compact"><thead><tr><th>Vertical</th><th class="right">Assets</th></tr></thead>@foreach (var x in m.Verticals) { <tr><td>@x.Name</td><td class="right">@x.N</td></tr> }</table></div> }
+    </div>
+</div>
