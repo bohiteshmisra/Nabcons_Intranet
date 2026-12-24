@@ -103,6 +103,8 @@ public class AssetTests : IDisposable
         W.Inspect(id, AssetCondition.Working, "Shelf", false, null, A(id).RowVersion, P("publisher"));
         Refused(() => W.Edit(id, i, A(id).RowVersion, P("itc")));
         i.Make = "Corrected"; W.Edit(id, i, A(id).RowVersion, P("ithead")); Assert.Equal("Corrected", A(id).Make);
+        // not even the IT Approver can hand out stock without a request
+        Assert.Contains("Raise a request", Refused(() => W.Verify(id, "employee", Staff("Neha Joshi"), null, AssetCondition.Working, null, null, "x", A(id).RowVersion, P("ithead"))));
         W.Cancel(id, "Wrong entry", A(id).RowVersion, P("ithead")); Assert.False(InReport(id));
         Add("ED-1A");                                                                                   // the serial number can be used again
         Assert.Throws<SqliteException>(() => Db.Exec("DELETE FROM Assets WHERE Id = @id", new { id }));

@@ -503,7 +503,10 @@ public sealed class Seeder(Db db, IntranetOptions o, UserRepository users, Maste
         var ithead = Principal("ithead");
         As(ithead);
         if (db.Scalar<long?>("SELECT StaffId FROM Users WHERE Id = @id", new { id = staffP.UserId() }) is long holder)
-            assets.Verify(held, "employee", holder, null, AssetCondition.Working, null, del.Id, "Opening record (demo data)", 1, ithead);
+        {
+            assets.Verify(held, "missing", null, null, AssetCondition.NotRecorded, null, del.Id, "Opening record (demo data)", 1, ithead);
+            assets.Verify(held, "employee", holder, null, AssetCondition.Working, null, del.Id, "Opening record (demo data)", 2, ithead);
+        }
         // the demo set-up must not leave unread notifications behind
         db.Exec("DELETE FROM Notifications WHERE Type LIKE 'Asset.%'");
     }

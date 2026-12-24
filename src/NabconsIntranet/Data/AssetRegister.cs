@@ -407,6 +407,8 @@ public sealed partial class AssetRegister(Db db, AssetAccess access, AssetReposi
             if (!it && !(access.IsCustodianOf(u, x.OfficeId) && x.Status is AssetStatus.ToVerify or AssetStatus.Untraceable)) throw new WorkflowException("Only the custodian (assets to verify) or the IT Approver (corrections) can do this.");
             if (AssetStatus.Gone(x.Status) || x.Status is AssetStatus.InTransit or AssetStatus.Reserved or AssetStatus.PendingAck or AssetStatus.UnderRepair) throw new WorkflowException("This asset is in another process; complete that first.");
             NoOpenRequest(x);
+            // an asset in the store reaches a person only through an approved request
+            if (x.Status is (AssetStatus.InStock or AssetStatus.OutOfService) && found is ("employee" or "shared")) throw new WorkflowException("This asset is in the store. Raise a request to issue it.");
             var why = T("Remarks", remarks, 500, x.Status is not (AssetStatus.ToVerify or AssetStatus.Untraceable));
             var cond = OneOf(condition, AssetCondition.Labels.Keys, "Choose the condition.");
             var office = officeId is > 0 ? officeId.Value : x.OfficeId;

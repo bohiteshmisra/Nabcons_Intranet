@@ -11,7 +11,7 @@
         @if (a.Status == AssetStatus.InTransit) { <a class="btn" href="/Assets/Item/@a.Id?handler=GatePass">Gate pass (PDF)</a> }
     </div></div>
 <partial name="_AssetTabs" />
-@if (a.ReviewNeeded != null)
+@if (a.ReviewNeeded != null && Model.Reg0)
 {
     <div class="alert @(a.ReviewClearedAt == null ? "warning" : "info")"><strong>@(a.ReviewClearedAt == null ? "To be checked:" : "Checked:")</strong> @a.ReviewNeeded
         @if (a.ReviewClearedAt != null) { <span class="small">— cleared by @a.ReviewClearedByName, @F.DateDot(a.ReviewClearedAt)</span> }
@@ -36,8 +36,8 @@
                 @if (Model.Invoice != null) { <tr><th>Invoice</th><td><a href="/Inward/Item/@a.InvoiceItemId">@Model.Invoice</a></td></tr> }
             }
             <tr><th>Warranty / AMC ends</th><td>@(F.DateDot(a.WarrantyEnd) is { Length: > 0 } w ? w : "—") / @(F.DateDot(a.AmcEnd) is { Length: > 0 } m ? m : "—")</td></tr>
-            @if (a.Remarks != null) { <tr><th>Remarks</th><td>@a.Remarks</td></tr> }
-            <tr><th>Entry</th><td>@AssetSource.Label(a.Source) · @a.AddedByName, @F.DateTime(a.AddedAt) @(a.SourceRef != null ? "· " + a.SourceRef : "")</td></tr>
+            @if (a.Remarks != null && (Model.Reg0 || a.AddedByUserId == User.UserId())) { <tr><th>Remarks</th><td>@a.Remarks</td></tr> }
+            <tr><th>Entry</th><td>@AssetSource.Label(a.Source) · @a.AddedByName, @F.DateTime(a.AddedAt) @(a.SourceRef != null && Model.Reg0 ? "· " + a.SourceRef : "")</td></tr>
         </table></div>
     <div>
         @if (Model.Custodian && a.OpenRequest == 0 && a.Status is (AssetStatus.InStock or AssetStatus.OutOfService))
@@ -68,7 +68,7 @@
         @if (Model.CanVerify)
         {
             <form method="post" asp-page-handler="Verify" class="card action-panel mt"><h2>@(a.Status is AssetStatus.ToVerify or AssetStatus.Untraceable ? "Record what was found" : "Correct the holder or office (IT Approver)")</h2><input type="hidden" name="rv" value="@rv" />
-                <div class="field"><label for="vf">The asset is *</label><select id="vf" name="found" data-switch="found" required><option value="employee">With an employee</option><option value="shared">In shared use</option><option value="store">In the store</option><option value="missing">Not found</option></select></div>
+                <div class="field"><label for="vf">The asset is *</label><select id="vf" name="found" data-switch="found" required>@if (a.Status is not (AssetStatus.InStock or AssetStatus.OutOfService)) { <option value="employee">With an employee</option><option value="shared">In shared use</option> }<option value="store">In the store</option><option value="missing">Not found</option></select></div>
                 <div class="field" data-when-found="employee|shared"><label for="vs">Employee (for shared use: the person responsible)</label><select id="vs" name="staffId"><option value="">Choose…</option>@foreach (var s in Model.Staff) { <option value="@s.StaffId">@s.FullName (@s.EmployeeCode)@(s.Location != null ? " · " + s.Location : "")</option> }</select></div>
                 <div class="field" data-when-found="shared"><label for="vg">Team or use</label><input id="vg" name="group" value="@a.HolderGroup" maxlength="100" /></div>
                 <div class="field"><label for="vo">Office *</label><select id="vo" name="officeId">@foreach (var o in Model.Offices) { <option value="@o.Id" selected="@(o.Id == a.OfficeId)">@o.Name</option> }</select></div>
