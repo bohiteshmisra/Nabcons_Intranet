@@ -172,6 +172,15 @@
             }
         </section>
     }
+    @if (v.ShowAssets)
+    {
+        <section class="card desk-card" aria-labelledby="d-assets">
+            <div class="card-head"><h2 id="d-assets">Assets <span class="badge warning">@c.Assets</span></h2><a href="/Assets/Requests?view=waiting">All ›</a></div>
+            @if (v.AssetAcks.Count > 0) { <h3 class="desk-sub">To acknowledge</h3><ul class="list">@foreach (var x in v.AssetAcks) { <li><a href="/Assets/Mine#a@(x.Id)"><strong>@x.Ref</strong> · @x.Title</a><div class="meta">Issued to you on @F.DateDot(x.HolderSince): please confirm that you have it</div></li> }</ul> }
+            @if (v.AssetRequests.Count > 0) { <h3 class="desk-sub">Requests waiting for you</h3><ul class="list">@foreach (var x in v.AssetRequests) { <li><a href="/Assets/Request/@x.Id"><strong>@x.Number</strong> · @x.What</a><div class="meta">@AssetStep.Label(x.Status) · @x.BeneficiaryName · raised by @x.RaisedByName · since @F.DateDot(x.StepSince)</div></li> }</ul> }
+            @if (v.AssetCustody.Count > 0) { <h3 class="desk-sub">To receive</h3><ul class="list">@foreach (var x in v.AssetCustody) { <li><a href="/Assets/Item/@x.Id"><strong>@x.Ref</strong> · @x.Title</a><div class="meta">@(x.Status == AssetStatus.InTransit ? "In transit from " + x.OfficeName : "Return from " + x.HolderShown)</div></li> }</ul> }
+        </section>
+    }
     @if (v.ShowInward)
     {
         <section class="card desk-card" aria-labelledby="d-imine">

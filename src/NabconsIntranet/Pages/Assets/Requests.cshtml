@@ -1,0 +1,29 @@
+@page
+@model NabconsIntranet.Pages.Assets.RequestsModel
+@{ ViewData["Title"] = "Asset requests"; }
+<div class="page-head"><div><h1>Asset requests</h1><p>Requests waiting for you come first.</p></div><div class="actions"><a class="btn primary" href="/Assets/New">New request</a></div></div>
+<partial name="_AssetTabs" />
+<div class="tabs sub">
+    <a class="@(Model.View == "waiting" ? "active" : "")" href="/Assets/Requests?view=waiting">Waiting for me (@Model.Waiting.Count)</a>
+    <a class="@(Model.View == "mine" ? "active" : "")" href="/Assets/Requests?view=mine">My requests</a>
+    @if (Model.SeesAll) { <a class="@(Model.View == "all" ? "active" : "")" href="/Assets/Requests?view=all">All</a> }
+    @if (User.IsApprover()) { <a class="@(Model.View == "delegate" ? "active" : "")" href="/Assets/Requests?view=delegate">My delegate</a> }
+</div>
+@if (Model.View == "delegate")
+{
+    <div class="grid halves top"><form method="post" asp-page-handler="Delegate" class="card"><h2>Name a delegate</h2><p class="small muted">While you are away, this officer can recommend or sanction asset requests that wait for you. The history shows who acted.</p>
+        <div class="field"><label for="d">Officer *</label><select id="d" name="delegateUserId" required><option value="">Choose…</option>@foreach (var p in Model.Approvers) { <option value="@p.Id">@p.DisplayName</option> }</select></div>
+        <div class="field"><label for="df">From *</label><input type="date" id="df" name="from" required /></div><div class="field"><label for="dt">To *</label><input type="date" id="dt" name="to" required /></div><button class="btn primary">Save</button></form>
+        <div class="card"><h2>Current and coming</h2>@if (Model.Delegations.Count == 0) { <p class="empty">None.</p> } else { <ul class="list">@foreach (var d in Model.Delegations) { <li>@d.DelegateName, @F.DateDot(d.FromDate) to @F.DateDot(d.ToDate) <form method="post" asp-page-handler="Undelegate" class="inline"><input type="hidden" name="id" value="@d.Id" /><button class="btn sm">Cancel</button></form></li> }</ul> }</div></div>
+}
+else
+{
+    @if (Model.View == "waiting" && (Model.Returns.Count > 0 || Model.Transit.Count > 0))
+    {
+        <div class="card table-wrap"><h2>Assets to receive</h2><partial name="_AssetTable" model='new NabconsIntranet.Pages.Assets.AssetTableModel(Model.Returns.Concat(Model.Transit).ToList(), "")' /></div>
+    }
+    @if (Model.View == "all") { <form class="card filters" method="get"><input type="hidden" name="view" value="all" />
+        <div class="field"><label for="st">Step</label><select id="st" name="status"><option value="open">All open</option><option value="all" selected="@(Model.Status == "all")">All, also closed</option>@foreach (var s in AssetStep.Labels) { <option value="@s.Key" selected="@(Model.Status == s.Key)">@s.Value</option> }</select></div>
+        <div class="field"><label for="kd">Kind</label><select id="kd" name="kind"><option value="">All</option>@foreach (var s in AssetKind.Labels) { <option value="@s.Key" selected="@(Model.Kind == s.Key)">@s.Value</option> }</select></div><div class="actions"><button class="btn primary">Filter</button></div></form> }
+    <div class="card table-wrap"><partial name="_RequestTable" model='new NabconsIntranet.Pages.Assets.AssetRequestTableModel(Model.Items, Model.View == "waiting" ? "Nothing is waiting for you." : "No requests.")' /></div>
+}

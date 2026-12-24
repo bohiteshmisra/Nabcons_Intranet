@@ -10,7 +10,7 @@ namespace NabconsIntranet.Infrastructure;
 /// </summary>
 public sealed class Seeder(Db db, IntranetOptions o, UserRepository users, MasterRepository masters, StaffRepository staff,
     CircularRepository circulars, NoticeRepository notices, RequestWorkflow workflow, FileStore files, AuditService audit, Fmt fmt,
-    ENoteWorkflow enotes, BoardRepository board, ComplianceWorkflow compliance, InwardWorkflow inward, InwardAccess inwardAccess, ILogger<Seeder> log)
+    ENoteWorkflow enotes, BoardRepository board, ComplianceWorkflow compliance, InwardWorkflow inward, InwardAccess inwardAccess, AssetRegister assets, AssetAccess assetAccess, ILogger<Seeder> log)
 {
     public const string DemoPassword = "Nabcons@2026";
 
@@ -25,6 +25,8 @@ public sealed class Seeder(Db db, IntranetOptions o, UserRepository users, Maste
         ("bdu", "Rohan Kapoor", "Staff", "BDU", "BDU vertical - business lead pipeline"),
         ("coo", "Kavita Rao", "Staff,LeadViewer", "HR & Administration", "LeadViewer (COO) - sees all business leads; Compliance Viewer"),
         ("cs", "Sunita Menon", "Staff", "HR & Administration", "Company Secretary - Compliance Admin (Compliance Cell)"),
+        ("itc", "Naveen Kumar", "Staff", "IT & Digital", "ITC group member - adds assets to stock"),
+        ("ithead", "Farah Khan", "Staff", "IT & Digital", "IT Approver for assets"),
     };
 
     /// <summary>Capitals of all 28 states and 8 union territories (Chandigarh serves Punjab, Haryana and the UT; J&amp;K has Srinagar and Jammu).</summary>
@@ -343,6 +345,7 @@ public sealed class Seeder(Db db, IntranetOptions o, UserRepository users, Maste
             Array.Empty<IFormFile>(), staffP);
         SeedCompliance(staffP, r1, r2, coo);
         SeedInward(staffP, r1, r2, coo);
+        SeedAssets(staffP, coo);
         AuditService.AmbientActor.Value = "system (first-run setup)";
     }
 
@@ -464,5 +467,47 @@ public sealed class Seeder(Db db, IntranetOptions o, UserRepository users, Maste
         i2.Mode = "Hand"; i2.MarkToUserId = staffP.UserId();
         i2.Invoice = new InvoiceInput { VendorName = "Sample Printers (SYNTHETIC)", InvoiceNo = "SP-778", InvoiceDate = D(-3), ProjectCode = "NC-2026-021", Total = "12,400", TermsDays = 15 };
         inward.Inward(i2, publisher, true);
+    }
+
+    /// <summary>
+    /// Synthetic asset demo (v1.8, new databases only): the ITC group, a custodian (publisher), an IT Approver, Finance and a viewer,
+    /// one approval rule of each kind, stock added by the ITC group at two offices, and one laptop with a holder.
+    /// </summary>
+    private void SeedAssets(ClaimsPrincipal staffP, ClaimsPrincipal coo)
+    {
+        void As(ClaimsPrincipal p) => AuditService.AmbientActor.Value = p.UserName();
+        if (!assetAccess.Options.Enabled) return;
+        var locations = masters.List(MasterTypes.Location, activeOnly: false);
+        var ho = locations.FirstOrDefault(m => m.Name == "Mumbai (Head Office)"); var del = locations.FirstOrDefault(m => m.Name == "New Delhi");
+        if (ho == null || del == null) return;
+        var (admin, itc) = (Principal("admin"), Principal("itc"));
+        As(admin);
+        assets.SetItcVertical(masters.List(MasterTypes.Vertical).First(v => v.Name == "IT & Digital").Id, admin);
+        assets.Grant(Principal("publisher").UserId(), AssetRole.Custodian, 0, admin);
+        assets.Grant(Principal("ithead").UserId(), AssetRole.It, 0, admin);
+        assets.Grant(Principal("cs").UserId(), AssetRole.Finance, 0, admin);
+        assets.Grant(coo.UserId(), AssetRole.Viewer, 0, admin);
+        foreach (var kind in AssetKind.RuleLabels.Keys) assets.AddRule(kind, null, "0", "5,00,000", Principal("approver2").UserId(), null, kind is AssetKind.Purchase, admin);
+
+        As(itc);
+        long Type(string name) => db.Scalar<long>("SELECT Id FROM AssetTypes WHERE Name = @name", new { name });
+        AssetInput Stock(string type, string make, string model, long office, string units, string condition = AssetCondition.Working) => new()
+        {
+            TypeId = Type(type), Make = make, Model = model, OfficeId = office, StoragePlace = "IT store", Condition = condition, Vendor = "Sample Systems (SYNTHETIC)",
+            PurchaseDate = fmt.Today.AddDays(-200).ToString("yyyy-MM-dd"), PurchaseValue = "62,000", Units = units,
+        };
+        assets.AddToStock(Stock("Laptop", "Sample", "Book 14", ho.Id, "SYN-LP-0001, SYNL0001\nSYN-LP-0002, SYNL0002\nSYN-LP-0003"), itc);
+        assets.AddToStock(Stock("Desktop", "Sample", "Tower 5", del.Id, "SYN-DT-0001, SYNC0001\nSYN-DT-0002, SYNC0002", AssetCondition.NotRecorded), itc);
+        assets.AddToStock(Stock("Mobile phone", "Sample", "Phone 9", ho.Id, "350000000000017, , SYNM0001"), itc);
+        var held = assets.AddToStock(Stock("Laptop", "Sample", "Book 13", del.Id, "SYN-LP-0009, SYNL0009"), itc)[0];
+        var ithead = Principal("ithead");
+        As(ithead);
+        if (db.Scalar<long?>("SELECT StaffId FROM Users WHERE Id = @id", new { id = staffP.UserId() }) is long holder)
+        {
+            assets.Verify(held, "missing", null, null, AssetCondition.NotRecorded, null, del.Id, "Opening record (demo data)", 1, ithead);
+            assets.Verify(held, "employee", holder, null, AssetCondition.Working, null, del.Id, "Opening record (demo data)", 2, ithead);
+        }
+        // the demo set-up must not leave unread notifications behind
+        db.Exec("DELETE FROM Notifications WHERE Type LIKE 'Asset.%'");
     }
 }

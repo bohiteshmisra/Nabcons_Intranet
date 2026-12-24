@@ -1,5 +1,13 @@
 # NABCONS Intranet — Manual testing checklist (office machine)
 
+## 1.8.0: Assets
+- [ ] Upgrade → *System information* shows 1.8.0 / schema 9; old data intact; no demo assets.
+- [ ] ITC vertical chosen; a member adds an asset without a holder and it is in the in-stock report.
+- [ ] Custodian for every office; IT Approver, Finance and Viewer given.
+- [ ] Approval rules entered as per the delegation of powers.
+- [ ] Site codes saved; asset list imported; totals agree with the file.
+- [ ] One request from stock and one purchase taken to the end.
+
 ## 1.7.0: Inward register and invoices
 - [ ] Upgrade → *System information* shows 1.7.0 / schema 8; old data intact; no demo inward items.
 - [ ] Office codes set; Access grants for registry, Viewer and Accounts.

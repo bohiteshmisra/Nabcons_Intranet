@@ -54,6 +54,17 @@ Run on the isolated test PC with the demo data (password for all demo accounts: 
 | 49 | Pin / remove | As `admin`, pin 3 posts, try a 4th; remove a post with a reason; as `staff`, try to pin | 4th refused ("Unpin one first"); removed post and its photos gone for everyone, `Board.Removed` in the audit log; staff see no Pin button ✔ | |
 | 26 | No egress | With an outbound "block all" firewall rule for `NabconsIntranet.exe`, use every page | Everything works; no blocked-connection events | |
 
+## Assets (v1.8)
+Demo accounts: `itc` (ITC group), `publisher` (custodian), `ithead` (IT Approver), `cs` (Finance), `coo` (Viewer), `approver1`, `approver2`, `staff`.
+1. `itc`: *Assets → Add asset*, a working laptop → it is in *In stock*, "Not assigned", free to issue Yes.
+2. `itc`: add a second one as Not working → in stock, free to issue No. Add several with one serial number repeated → nothing is saved.
+3. `staff`: *New request* for a laptop, recommending officer Rajesh Iyer → `approver1` recommends → `publisher` reserves → `ithead` approves → `publisher` issues → `staff` acknowledges → Closed.
+4. `staff`: request a tablet → recommended → `publisher` "Not enough in stock" → `ithead` proposes → `cs` confirms the budget → `approver2` sanctions → record an order above the amount → it goes back for a fresh sanction.
+5. `staff` opens `/Assets/Add` and `/Assets/Register` → page not found.
+6. `admin`: *Import* a CSV twice → the second time all rows are unchanged.
+
+Automated: `AssetTests.cs`, `tests/e2e/assets.e2e.js`.
+
 ## Inward register and invoices (v1.7)
 | # | Area | Steps | Expected | Result |
 |---|---|---|---|---|

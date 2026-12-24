@@ -43,3 +43,6 @@ Routine administrative approvals (procurement below delegated limits, tours, nom
 
 ## Tests
 `NotificationTests` (workflow notifications); e2e `core.e2e.js` (submission, sequence, approval, return, rejection, concurrency).
+
+## Related
+Since v1.8.0, equipment is requested under Assets (DD-09), which checks stock and supports reassignment and delegation. This module is unchanged.

@@ -1,5 +1,21 @@
 # Changelog — NABCONS Intranet
 
+## 1.8.0 — 2026-12-24
+**Upgrade note:** database schema 8 → 9 (additive only: new asset tables; `NabconsIntranet.exe --migrate` takes a backup first). The new `Assets` settings section is optional. No new program files, packages or DLLs. Design: `docs/designs/DD-09-asset-management.md`.
+
+### Added — Asset management (new **Assets** tab)
+- **Register** of laptops, desktops, all-in-ones, tablets, mobile phones and any type added by the Administrator, with employee, office, condition and a permanent movement history.
+- **Add to stock without assigning:** members of the ITC group add one asset or a batch; the assets are in the **in-stock report** at once (Excel and PDF), with free-to-issue shown separately.
+- **Requests** (`NCS/AST/HO/2026-27/00001`): recommendation, stock check, reservation, IT approval, issue and acknowledgement; or purchase proposal, budget check, one or two sanctions, order, part receipt. Also transfer, repair, loss and disposal.
+- **Approval rules** by amount and type; segregation of duties; reassignment and delegation for absent officers.
+- **Custody:** returns, transfer between offices, inspection, shared use with a responsible person, replacement tied to the return of the old asset, exit clearance, physical verification, consumables.
+- **Import** of the asset list and of ERP values from CSV, with a preview; matching of names to the staff directory, always confirmed by a person.
+- **Slips** (handover, return, gate pass, no dues), labels, dashboard, reports, My Desk section, daily reminders and escalation.
+- Demo accounts `itc` and `ithead` on new demo databases only.
+
+### Changed
+- Staff and user edit pages show the assets a person holds; My Profile lists your own assets; the request form points to Assets for equipment.
+
 ## 1.7.0 — 2026-11-09
 **Upgrade note:** database schema 7 → 8 (additive only: new inward and invoice tables, one new column `ENotes.SourceInwardId`, eight inward categories added to the master lists; `NabconsIntranet.exe --migrate` takes a backup first). The new `Inward` settings section is optional. No new program files, packages or DLLs.
 

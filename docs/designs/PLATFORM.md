@@ -42,6 +42,7 @@ All timestamps are stored in **UTC** as ISO-8601 text. They are shown in IST (`D
 | All business leads (with BDU vertical members) | | | | | | ✓ |
 | Compliance (v1.6) | Not through these roles: compliance grants (Compliance Admin / Viewer) are held in the module and given only by Compliance Admins; officers see their own points; the Auditor role reads non-restricted events (DD-07 §5) | | | | | |
 | Inward (v1.7) | Not through these roles: Inward Operator (per office), Inward Viewer and Invoice Accounts grants held in the module, given by the Administrator (never to themselves); every user can self-inward and sees items they hold, were copied or inwarded; the Auditor role sees all items, confidential ones as metadata only (DD-08 §5) | | | | | |
+| Assets (v1.8) | Not through these roles: the ITC right follows the vertical; Custodian (per office), IT Approver, Asset Finance and Asset Viewer are grants held in the module, given by the Administrator (never to themselves). Administrators and Auditors read all (DD-09 §5) | | | | | |
 
 Business-lead access deliberately does not follow the Administrator role: client and tender information is limited to BDU and the COO/MD, and administrators manage the system, not the business. Every user can submit leads and see their own.
 
@@ -77,6 +78,7 @@ Business-lead access deliberately does not follow the Administrator role: client
 | 6 | 1.4.0 | Message board posts and photos, Users.BoardSeenAt |
 | 7 | 1.6.0 | Compliance: events, points, support officers, updates, revisions, history, imports, snapshots (+events, items, voids), members (+history), serials, state; compliance master lists (see DD-07) |
 | 8 | 1.7.0 | Inward: items, participants, movements, copies, notes, invoice details, payments, adjustments, project codes, members (+history), serials, state, imports, search index; `ENotes.SourceInwardId`; inward categories (see DD-08) |
+| 9 | 1.8.0 | Asset management: new tables only (see DD-09 §8) |
 
 The applied versions are rows in `SchemaInfo`. If the database is newer than the program (after a roll-back), start-up logs "the database is at schema version N, newer than this program …; no data is affected" and continues.
 

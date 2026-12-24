@@ -1,5 +1,6 @@
 @page "{id:long?}"
 @model NabconsIntranet.Pages.Requests.EditModel
+@inject AssetOptions AssetSettings
 @{
     var isNew = Model.Id == 0;
     ViewData["Title"] = isNew ? "New request" : "Edit request";
@@ -34,6 +35,7 @@
                 <option value="">— select —</option>
                 @foreach (var c in Model.Categories) { <option value="@c">@c</option> }
             </select>
+            @if (AssetSettings.Enabled) { <span class="hint">For a laptop, desktop, phone or other asset use <a href="/Assets/New">Assets → New request</a>: it checks the stock first.</span> }
         </div>
         <div class="field">
             <label asp-for="Input.Amount"></label>

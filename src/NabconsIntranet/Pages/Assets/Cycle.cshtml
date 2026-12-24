@@ -1,0 +1,21 @@
+@page "{id:long}"
+@model NabconsIntranet.Pages.Assets.CycleModel
+@{ var c = Model.C; ViewData["Title"] = c.Title; var pending = c.Total - c.Confirmed - c.Different; }
+<div class="page-head"><div><h1>@c.Title</h1><p>Complete by @F.DateDot(c.CutOff) · @c.Confirmed confirmed, @c.Different different (@c.Unresolved to settle), @pending not verified of @c.Total @if (!c.IsOpen) { <span class="badge success">closed @F.DateDot(c.ClosedAt)</span> }</p></div>
+    <div class="actions"><a class="btn" href="/Assets/Cycle/@c.Id?handler=Export">Excel</a>
+        @if (User.IsAdmin() && c.IsOpen) { <form method="post" asp-page-handler="Close" class="inline"><button class="btn" data-confirm="Close this verification? It cannot be changed afterwards.">Close</button></form> }</div></div>
+<partial name="_AssetTabs" />
+<form class="card filters" method="get"><div class="field"><label for="s">Show</label><select id="s" name="show"><option value="">All</option>@foreach (var x in new[] { "pending", "different", "confirmed" }) { <option selected="@(Model.Show == x)">@x</option> }</select></div>
+    <div class="field"><label for="o">Office</label><select id="o" name="officeId"><option value="">All</option>@foreach (var o in Model.Offices) { <option value="@o.Id" selected="@(Model.OfficeId == o.Id)">@o.Name</option> }</select></div><div class="actions"><button class="btn primary">Filter</button></div></form>
+<form method="post" asp-page-handler="Respond" class="card table-wrap">
+    <table class="table compact"><thead><tr><th><span class="offscreen-label">Select</span></th><th>Asset</th><th>Description</th><th>Serial</th><th>Office</th><th>Expected</th><th>Holder on record</th><th>Result</th><th></th></tr></thead>
+        @foreach (var i in Model.Items)
+        {
+            var open = c.IsOpen && i.Result == null && i.ExpectedStatus is not (AssetStatus.ToVerify or AssetStatus.Untraceable) && Model.Custodian(i.OfficeId);
+            <tr><td>@if (open) { <input type="checkbox" name="items" value="@i.Id" aria-label="Select @i.AssetRef" /> }</td><td class="nowrap"><a href="/Assets/Item/@i.AssetId">@i.AssetRef</a></td><td>@i.AssetTitle</td><td>@i.SerialNo</td><td>@i.OfficeName</td><td>@AssetStatus.Label(i.ExpectedStatus)</td><td>@i.ExpectedHolder</td>
+                <td>@if (i.Result == null) { <span class="muted">Not verified</span> } else { <span class="badge @(i.Result == "Confirmed" ? "success" : "danger")">@i.Result</span> <span class="small">@i.Remarks — @i.ByName, @F.DateDot(i.At)</span> @if (i.ResolvedAt != null) { <span class="small muted">settled by @i.ResolvedByName</span> } }</td>
+                <td>@if (c.IsOpen && i.Result == null && i.ExpectedStatus is (AssetStatus.ToVerify or AssetStatus.Untraceable)) { <a class="btn sm" href="/Assets/Item/@i.AssetId">Record what was found</a> }
+                    @if (c.IsOpen && i.Result == "Different" && i.ResolvedAt == null && Model.It) { <button class="btn sm" formaction="/Assets/Cycle/@c.Id?handler=Settle&item=@i.Id">Settled</button> }</td></tr>
+        }</table>
+    @if (c.IsOpen) { <div class="field mt"><label for="rm">What is different (only for differences)</label><input id="rm" name="remarks" maxlength="500" /></div><button class="btn success" name="ok" value="true">Ticked assets are correct</button> <button class="btn warning" name="ok" value="false">Ticked assets are different</button> }
+</form>

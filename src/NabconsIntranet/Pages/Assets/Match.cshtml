@@ -1,0 +1,22 @@
+@page
+@model NabconsIntranet.Pages.Assets.MatchModel
+@{ ViewData["Title"] = "Match holders"; var n = 0; }
+<div class="page-head"><div><h1>Match holders to the staff directory</h1><p>The imported list has names only. Nothing is linked until you confirm it. People missing here must first be added to the staff directory.</p></div></div>
+<partial name="_AssetTabs" />
+@if (Model.Items.Count == 0) { <div class="card"><p class="empty">Every holder is matched.</p></div> }
+else
+{
+    <form method="post" class="card table-wrap"><p><strong>@Model.Exact</strong> name(s) have exactly one same name in the directory and are chosen for you; check the office before confirming, page by page. @(Model.Total - Model.Exact) need your choice, or are not in the directory.</p>
+        <table class="table compact"><thead><tr><th>Name in the list</th><th>Office of the asset</th><th class="right">Assets</th><th>Employee</th></tr></thead>
+            @foreach (var i in Model.Items)
+            {
+                <tr><td><input type="hidden" name="names[@n]" value="@i.Name" />@i.Name</td><td>@i.Offices</td><td class="right">@i.Assets</td>
+                    <td><label class="offscreen-label" for="s@(n)">Employee for @i.Name</label><select id="s@(n)" name="staff[@n]"><option value="0">Not matched yet</option>
+                        @if (i.Exact.Count > 0) { <optgroup label="Same name">@foreach (var s in i.Exact) { <option value="@s.StaffId" selected="@(i.Exact.Count == 1)">@s.FullName (@s.EmployeeCode) · @s.Location · @s.Vertical</option> }</optgroup> }
+                        @if (i.Close.Count > 0) { <optgroup label="Similar name">@foreach (var s in i.Close) { <option value="@s.StaffId">@s.FullName (@s.EmployeeCode) · @s.Location · @s.Vertical</option> }</optgroup> }
+                        <optgroup label="Everyone">@foreach (var s in Model.Staff) { <option value="@s.StaffId">@s.FullName (@s.EmployeeCode) · @s.Location</option> }</optgroup></select></td></tr>
+                n++;
+            }</table>
+        <button class="btn primary mt" data-confirm="Link all chosen names to these employees?">Confirm the chosen matches</button></form>
+    <partial name="_Pager" model='new PagerModel(Model.PageNo, Model.Pages, p => "/Assets/Match?p=" + p)' />
+}

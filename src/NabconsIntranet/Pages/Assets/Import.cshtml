@@ -1,0 +1,25 @@
+@page
+@model NabconsIntranet.Pages.Assets.ImportModel
+@{ ViewData["Title"] = "Import assets"; var bad = Model.Rows.Count(r => r.Result == "Rejected"); }
+<div class="page-head"><div><h1>Import</h1><p>Files are read in memory, checked and shown before anything is saved. All rows are saved or none.</p></div></div>
+<partial name="_AssetTabs" />
+@if (Model.Text == null)
+{
+    <div class="grid halves top">
+        @if (User.IsAdmin()) { <form method="post" asp-page-handler="Preview" enctype="multipart/form-data" class="card"><h2>Asset list</h2>
+            <p class="small muted">First save the site codes on <a href="/Assets/Settings">Settings</a>. Importing the same file again is safe: holder, office, status and condition recorded in the portal are never overwritten. <a href="/Assets/Import?handler=Template">Template</a></p>
+            <input type="hidden" name="kind" value="assets" /><div class="field"><label for="f1">CSV file</label><input type="file" id="f1" name="file" accept=".csv,text/csv" required /></div><button class="btn primary">Check the file</button></form> }
+        <form method="post" asp-page-handler="Preview" enctype="multipart/form-data" class="card"><h2>ERP values</h2><p class="small muted">Updates purchase and net values by asset tag; nothing else. <a href="/Assets/Import?handler=Template&values=true">Template</a></p>
+            <input type="hidden" name="kind" value="values" /><div class="field"><label for="f2">CSV file</label><input type="file" id="f2" name="file" accept=".csv,text/csv" required /></div><button class="btn primary">Check the file</button></form>
+    </div>
+}
+else
+{
+    <div class="card table-wrap"><h2>@Model.Rows.Count row(s): @string.Join(", ", Model.Rows.GroupBy(r => r.Result).Select(g => $"{g.Count()} {g.Key.ToLowerInvariant()}"))</h2>
+        @if (Model.Summary.Count > 0) { <p>@string.Join(" · ", Model.Summary)</p> }
+        @if (bad > 0) { <div class="alert danger">@bad row(s) have errors, so nothing can be imported yet.</div> }
+        else { <form method="post" asp-page-handler="Confirm" enctype="multipart/form-data"><input type="hidden" name="kind" value="@Model.Kind" /><textarea name="csv" class="hidden" aria-hidden="true" tabindex="-1">@Model.Text</textarea><button class="btn primary">Import</button> <a class="btn" href="/Assets/Import">Start again</a></form> }
+        <table class="table compact mt"><thead><tr><th>Line</th><th>Asset</th><th>Description</th><th>Result</th><th>Details</th></tr></thead>
+            @foreach (var r in Model.Rows.OrderByDescending(r => r.Result == "Rejected").ThenByDescending(r => r.Differences.Count).ThenByDescending(r => r.Changes.Count).ThenBy(r => r.Line).Take(500))
+            { <tr class="@(r.Result == "Rejected" ? "row-overdue" : "")"><td>@r.Line</td><td class="nowrap">@r.Ref</td><td>@r.What</td><td>@r.Result</td><td>@string.Join("; ", r.Errors.Concat(r.Changes).Concat(r.Differences.Select(d => "kept as in the portal — " + d)))</td></tr> }</table></div>
+}

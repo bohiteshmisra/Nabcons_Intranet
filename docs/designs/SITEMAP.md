@@ -12,6 +12,7 @@ Design documents in the Elephant–Goldfish Model (EGM) style: each explains *wh
 | [DESK-NOTIFICATIONS.md](DESK-NOTIFICATIONS.md) | In-app notifications, badge poll, My Desk | `Infrastructure/Notifications.cs`, `Data/Desk.cs`, `Infrastructure/Endpoints.cs` |
 | [ENOTE.md](ENOTE.md) | e-Note (digital note-sheet), archival PDF | `Data/ENotes.cs`, `Data/ENoteWorkflow.cs`, `Infrastructure/ENotePdf.cs`, `Pages/ENotes/` |
 | [MESSAGE-BOARD.md](MESSAGE-BOARD.md) | Message board posts, photos, pinning, removal | `Data/Board.cs`, `Pages/Board/` |
+| [DD-09-asset-management.md](DD-09-asset-management.md) | Asset register, add to stock, in-stock report, requests and approvals, purchase, custody, import, verification, exit clearance (v1.8) | `Data/Asset*.cs`, `Pages/Assets/`, `Infrastructure/AssetScheduler.cs` |
 
 ## Rules that apply to every design (from the owner)
 

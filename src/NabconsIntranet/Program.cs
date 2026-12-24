@@ -43,6 +43,9 @@ builder.Services.AddSingleton(complianceOptions);
 var inwardOptions = builder.Configuration.GetSection("Inward").Get<InwardOptions>() ?? new InwardOptions();
 inwardOptions.Resolve();
 builder.Services.AddSingleton(inwardOptions);
+var assetOptions = builder.Configuration.GetSection("Assets").Get<AssetOptions>() ?? new AssetOptions();
+assetOptions.Resolve();
+builder.Services.AddSingleton(assetOptions);
 // One request may carry several attachments: allow the larger of the circular and e-Note limits.
 var maxBody = Math.Max(Math.Max(options.MaxUploadBytes * 5, enoteOptions.MaxFileBytes * 10), boardOptions.MaxPhotoMB * 1024L * 1024L * boardOptions.MaxPhotosPerPost) + 1024 * 1024;
 builder.Logging.AddProvider(new FileLoggerProvider(options.LogPath));
@@ -96,6 +99,11 @@ builder.Services.AddSingleton<InwardRepository>();
 builder.Services.AddSingleton<InwardWorkflow>();
 builder.Services.AddSingleton<InwardReports>();
 builder.Services.AddHostedService<InwardScheduler>();
+builder.Services.AddSingleton<AssetAccess>();
+builder.Services.AddSingleton<AssetRepository>();
+builder.Services.AddSingleton<AssetRegister>();
+builder.Services.AddSingleton<AssetReports>();
+builder.Services.AddHostedService<AssetScheduler>();
 builder.Services.AddTransient<Seeder>();
 builder.Services.AddHostedService<BackupScheduler>();
 

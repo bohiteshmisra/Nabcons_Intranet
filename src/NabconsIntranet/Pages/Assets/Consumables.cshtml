@@ -1,0 +1,15 @@
+@page
+@model NabconsIntranet.Pages.Assets.ConsumablesModel
+@{ ViewData["Title"] = "Consumables"; }
+<div class="page-head"><div><h1>Consumables</h1><p>Mouse, toner, cables and similar items, kept as a quantity for each office.</p></div></div>
+<partial name="_AssetTabs" />
+<div class="card table-wrap">@if (Model.Items.Count == 0) { <p class="empty">No items yet.</p> }
+    else { <table class="table compact"><thead><tr><th>Office</th><th>Item</th><th class="right">In stock</th><th class="right">Minimum</th><th>Receive or issue</th></tr></thead>
+        @foreach (var c in Model.Items) { <tr><td>@c.OfficeName</td><td>@c.Name</td><td class="right">@c.Qty @c.Unit @if (c.Qty < c.MinQty) { <span class="badge danger">low</span> }</td><td class="right">@c.MinQty</td>
+            <td>@if (Model.Custodian(c.OfficeId)) { <form method="post" asp-page-handler="Entry" class="inline-form"><input type="hidden" name="id" value="@c.Id" /><label class="offscreen-label" for="q@(c.Id)">Quantity</label><input type="number" id="q@(c.Id)" name="qty" min="1" required /><label class="offscreen-label" for="r@(c.Id)">From / to</label><input id="r@(c.Id)" name="reference" maxlength="200" placeholder="Received from / issued to" required /><button class="btn sm" name="issue" value="false">Receive</button> <button class="btn sm" name="issue" value="true">Issue</button></form> }</td></tr> }</table> }</div>
+@if (Model.Offices.Count > 0)
+{
+    <form method="post" asp-page-handler="Save" class="card narrow-form mt"><h2>Add or change an item</h2>
+        <div class="field"><label for="o">Office *</label><select id="o" name="officeId" required>@foreach (var o in Model.Offices) { <option value="@o.Id">@o.Name</option> }</select></div><div class="field"><label for="n">Item *</label><input id="n" name="name" maxlength="80" required /></div>
+        <div class="field"><label for="u">Unit</label><input id="u" name="unit" maxlength="20" value="nos" /></div><div class="field"><label for="m">Minimum stock</label><input type="number" id="m" name="minQty" min="0" value="0" /></div><button class="btn primary">Save</button></form>
+}

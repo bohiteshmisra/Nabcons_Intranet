@@ -6,8 +6,8 @@ A ready-to-run intranet for **NABARD Consultancy Services (NABCONS)**, built for
 
 ## Download and run (no coding)
 
-1. **Download** [`release/NABCONS-Intranet-v1.7.0-win-x64.zip`](release/NABCONS-Intranet-v1.7.0-win-x64.zip) (≈ 53 MB). On GitHub, open the file and click **Download raw file**.
-   SHA-256: see [`release/NABCONS-Intranet-v1.7.0-win-x64.zip.sha256`](release/NABCONS-Intranet-v1.7.0-win-x64.zip.sha256).
+1. **Download** [`release/NABCONS-Intranet-v1.8.0-win-x64.zip`](release/NABCONS-Intranet-v1.8.0-win-x64.zip) (≈ 53 MB). On GitHub, open the file and click **Download raw file**.
+   SHA-256: see [`release/NABCONS-Intranet-v1.8.0-win-x64.zip.sha256`](release/NABCONS-Intranet-v1.8.0-win-x64.zip.sha256).
 2. **Transfer** it to the office PC by the IT-approved method. Right-click → *Properties* → *Unblock*, then **extract** it to `C:\NABCONSIntranet\`.
 3. **Double-click `Start-Intranet.bat`.** Keep the black window open. It shows the address to use.
 4. **Open** `http://localhost:8080` on that PC, or `http://<PC-name>:8080` from colleagues' PCs. If they cannot connect, right-click `Open-Firewall-Port.bat` → *Run as administrator*.
@@ -39,6 +39,7 @@ When the pilot is accepted, follow **Going live** in the [Administrator Guide](d
 | **Backup & restore** | Automatic daily ZIP backup with checksum, retention, optional copy to a LAN share, checksum-verified restore |
 | **e-Note** (v1.3) | Digital note-sheet: draft, then mark to any colleague following the office hierarchy; comments, attachments, send back, return to initiator, approve or reject; numbered text versions; append-only note-sheet; approved notes visible to all staff (unless confidential); archival PDF in English and Hindi; register with ageing for Administrators and Auditors (metadata only) |
 | **Compliance Management** (v1.6) | Action points from Board and committee meetings, NABARD inspections, statutory/C&AG and internal audits: owners and due dates, periodic compliance vetted by the Compliance Cell, due-date revisions, closure with authority; dashboard and Excel export; Action Taken Reports in Word, PDF and Excel (Board multi-meeting pack, observation–reply, internal-audit sheet); final ATRs kept as tamper-evident snapshots. Register only: no files are uploaded or stored |
+| **Assets** (v1.8) | Register of laptops, desktops, phones and other assets with full movement history; the ITC group adds assets to stock without assigning them; in-stock report; requests with recommendation, stock check, IT approval, purchase sanction, issue and acknowledgement; returns, transfers, repairs, loss, disposal, exit clearance, physical verification; CSV import of the asset list |
 | **Inward register and invoices** (v1.7) | Letters, e-mails and invoices received, numbered per office (`NCS/IN/HO/2026-27/00001`): marking, acceptance, reminders, closure with outward reference, acknowledgement slip, register and dashboard. Invoices: GSTIN check, duplicate block, certification, Accounts queue, payments and reversals, credit notes, MSME 45-day tracking and the section 43B(h) report, ERP payment import. Register only: no files are uploaded or stored |
 | **Message Board** (v1.4) | Everyone posts messages and photos on their own tab; administrators pin up to 3 posts and remove posts; latest posts on the home page |
 | **My Desk & notifications** (v1.3) | One page with everything waiting for you; in-app bell with live badges (a small poll, no WebSockets) |

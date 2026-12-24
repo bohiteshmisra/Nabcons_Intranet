@@ -1,5 +1,12 @@
 # NABCONS Intranet — Setup Guide
 
+## Upgrading to 1.8.0 (from 1.7.x): Assets
+1. Download `release/NABCONS-Intranet-v1.8.0-win-x64.zip` and check its SHA-256. Extract it to a new folder, then right-click `Upgrade-Existing-Intranet.bat` → *Run as administrator*.
+2. Check *Administration → System information*: version 1.8.0, schema 9.
+3. *Assets → Access*: choose the vertical of the ITC group; give the Custodian, IT Approver, Finance and Viewer access.
+4. *Assets → Settings*: check the site codes, choose the office for `JNK`, and save. Add the approval rules (who sanctions, up to what amount).
+5. *Assets → Import*: import the asset list (CSV). Then *Match holders*, and open the first *Verification*.
+
 ## Upgrading to 1.7.0 (from 1.6.x): Inward register and invoices
 1. Download `release/NABCONS-Intranet-v1.7.0-win-x64.zip` and check its SHA-256. Extract it to a new folder, then right-click `Upgrade-Existing-Intranet.bat` → *Run as administrator*. The database goes from schema 7 to 8 after a full backup; nothing existing is changed and your settings are kept.
 2. Check *Administration → System information*: version 1.7.0, schema 8.

@@ -1,0 +1,15 @@
+@page
+@model NabconsIntranet.Pages.Assets.AddModel
+@{ ViewData["Title"] = "Add asset"; }
+<div class="page-head"><div><h1>Add asset</h1><p>The asset is added to stock, <strong>unassigned</strong>, and shows in the in-stock report at once. Giving it to someone is a separate step through a request.</p></div></div>
+<partial name="_AssetTabs" />
+@if (Model.Errors.Count > 0) { <div class="alert danger" role="alert"><strong>Nothing has been saved:</strong><ul>@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
+@if (Model.Preview != null)
+{
+    <div class="card highlight"><h2>@Model.Preview.Count asset(s) ready to be added</h2><p>All checks passed. Press "Add to stock" below to save them.</p>
+        <table class="table compact"><thead><tr><th>Line</th><th>Serial / IMEI</th><th>Tag</th></tr></thead>@foreach (var x in Model.Preview) { <tr><td>@x.Line</td><td>@(x.Serial ?? x.Imei1)</td><td>@(x.Tag ?? "to be allotted")</td></tr> }</table></div>
+}
+<form method="post" class="card" id="add-asset">
+    <partial name="_AssetForm" model="Model.Form" />
+    <div class="actions mt"><button class="btn primary" type="submit" name="save" value="true">Add to stock</button> <button class="btn" type="submit" name="save" value="false">Check only</button></div>
+</form>

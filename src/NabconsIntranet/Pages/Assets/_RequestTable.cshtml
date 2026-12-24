@@ -1,0 +1,15 @@
+@model NabconsIntranet.Pages.Assets.AssetRequestTableModel
+@if (Model.Items.Count == 0) { <p class="empty">@Model.Empty</p> }
+else
+{
+    <table class="table compact">
+        <thead><tr><th>Request</th><th>What</th><th>For</th><th>Office</th><th>Raised by</th><th>Step</th><th>With</th><th>Since</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Items)
+        {
+            <tr><td class="nowrap"><a href="/Assets/Request/@r.Id">@r.Number</a></td><td>@r.What</td><td>@r.BeneficiaryName</td><td>@r.OfficeName</td><td>@r.RaisedByName</td>
+                <td><span class="badge @AssetStep.Css(r.Status)">@AssetStep.Label(r.Status)</span></td><td>@r.With</td><td class="nowrap">@F.DateDot(r.StepSince)</td></tr>
+        }
+        </tbody>
+    </table>
+}

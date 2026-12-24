@@ -898,6 +898,138 @@ public static class Schema
             SELECT 'InwardCategory', m.Name, m.Ord, 1 FROM m
             WHERE NOT EXISTS (SELECT 1 FROM MasterItems x WHERE x.Type = 'InwardCategory' AND x.Name = m.Name COLLATE NOCASE);
             """),
+        // v1.8.0: asset management (DD-09). Additive only: new tables. Nothing in earlier tables is changed.
+        (9, "Asset management (v1.8.0)", """
+            CREATE TABLE IF NOT EXISTS AssetState (Key TEXT PRIMARY KEY, Value TEXT);
+            CREATE TABLE IF NOT EXISTS AssetSerials (OfficeCode TEXT NOT NULL, FinancialYear TEXT NOT NULL, LastSerial INTEGER NOT NULL, PRIMARY KEY (OfficeCode, FinancialYear));
+
+            CREATE TABLE IF NOT EXISTS AssetTypes (
+                Id INTEGER PRIMARY KEY, Name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                NeedsSerial INTEGER NOT NULL DEFAULT 1, NeedsImei INTEGER NOT NULL DEFAULT 0, HasStorage INTEGER NOT NULL DEFAULT 0,
+                TagPrefix TEXT, ReplacementYears INTEGER, MinStock INTEGER NOT NULL DEFAULT 0, SortOrder INTEGER NOT NULL DEFAULT 0, IsActive INTEGER NOT NULL DEFAULT 1
+            );
+            INSERT OR IGNORE INTO AssetTypes (Name, NeedsSerial, NeedsImei, HasStorage, TagPrefix, SortOrder) VALUES
+                ('Laptop',1,0,1,'LAP',1),('Desktop',1,0,1,'COM',2),('All-in-one',1,0,1,'COM',3),('Tablet',1,0,1,'TAB',4),('Mobile phone',0,1,1,'MOB',5),
+                ('Printer',1,0,0,'PRN',6),('Projector',1,0,0,'PRJ',7),('UPS',1,0,0,'UPS',8),('Data card',0,1,0,'DTC',9),('Other',0,0,0,NULL,20);
+
+            CREATE TABLE IF NOT EXISTS AssetSites (SiteCode TEXT PRIMARY KEY COLLATE NOCASE, OfficeId INTEGER NOT NULL, UpdatedByName TEXT NOT NULL, UpdatedAt TEXT NOT NULL);
+
+            CREATE TABLE IF NOT EXISTS AssetMembers (
+                Id INTEGER PRIMARY KEY, UserId INTEGER NOT NULL REFERENCES Users(Id), Role TEXT NOT NULL, OfficeId INTEGER NOT NULL DEFAULT 0,
+                GrantedByName TEXT NOT NULL, GrantedAt TEXT NOT NULL, UNIQUE (UserId, Role, OfficeId)
+            );
+            CREATE TABLE IF NOT EXISTS AssetMemberHistory (
+                Id INTEGER PRIMARY KEY, UserId INTEGER NOT NULL, Action TEXT NOT NULL, Role TEXT, OfficeId INTEGER, ActorName TEXT NOT NULL, At TEXT NOT NULL
+            );
+            CREATE TRIGGER IF NOT EXISTS AssetMemberHistory_no_update BEFORE UPDATE ON AssetMemberHistory BEGIN SELECT RAISE(ABORT, 'Asset access history is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS AssetMemberHistory_no_delete BEFORE DELETE ON AssetMemberHistory BEGIN SELECT RAISE(ABORT, 'Asset access history is append-only'); END;
+            CREATE TABLE IF NOT EXISTS AssetDelegations (
+                Id INTEGER PRIMARY KEY, UserId INTEGER NOT NULL, DelegateUserId INTEGER NOT NULL, FromDate TEXT NOT NULL, ToDate TEXT NOT NULL, CreatedAt TEXT NOT NULL, CancelledAt TEXT
+            );
+            CREATE INDEX IF NOT EXISTS IX_AssetDelegations_Delegate ON AssetDelegations(DelegateUserId, ToDate);
+
+            CREATE TABLE IF NOT EXISTS Assets (
+                Id INTEGER PRIMARY KEY, TempRef TEXT, Tag TEXT COLLATE NOCASE, TypeId INTEGER NOT NULL REFERENCES AssetTypes(Id),
+                Make TEXT, Model TEXT, Description TEXT, SerialNo TEXT, SerialKey TEXT, Imei1 TEXT, Imei2 TEXT, SimNo TEXT,
+                OwnerOrg TEXT NOT NULL DEFAULT 'NABCONS', OfficeId INTEGER NOT NULL, StoragePlace TEXT, Vendor TEXT, PoRef TEXT, InvoiceItemId INTEGER,
+                PurchaseDate TEXT, PurchasePaise INTEGER, NetPaise INTEGER, NetAsOn TEXT, WarrantyEnd TEXT, AmcEnd TEXT,
+                Status TEXT NOT NULL, Condition TEXT NOT NULL, HolderStaffId INTEGER, HolderText TEXT, HolderGroup TEXT, HolderSince TEXT, ReturnDueOn TEXT,
+                RequestId INTEGER, ReservedUntil TEXT, TransitToOfficeId INTEGER, ReturnRequestedAt TEXT, StockSince TEXT,
+                Remarks TEXT, SiteCode TEXT, SourceRef TEXT, ReviewNeeded TEXT, ReviewClearedByName TEXT, ReviewClearedAt TEXT,
+                Source TEXT NOT NULL, AddedByUserId INTEGER, AddedByName TEXT NOT NULL, AddedAt TEXT NOT NULL,
+                RowVersion INTEGER NOT NULL DEFAULT 1, UpdatedAt TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_Assets_Tag ON Assets(Tag) WHERE Tag IS NOT NULL;
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_Assets_Serial ON Assets(SerialKey) WHERE SerialKey IS NOT NULL;
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_Assets_Imei ON Assets(Imei1) WHERE Imei1 IS NOT NULL;
+            CREATE INDEX IF NOT EXISTS IX_Assets_Status ON Assets(Status, OfficeId);
+            CREATE INDEX IF NOT EXISTS IX_Assets_Office ON Assets(OfficeId);
+            CREATE INDEX IF NOT EXISTS IX_Assets_Holder ON Assets(HolderStaffId);
+            CREATE INDEX IF NOT EXISTS IX_Assets_Request ON Assets(RequestId);
+
+            CREATE TABLE IF NOT EXISTS AssetMovements (
+                Id INTEGER PRIMARY KEY, AssetId INTEGER NOT NULL REFERENCES Assets(Id), At TEXT NOT NULL, ActorUserId INTEGER, ActorName TEXT NOT NULL, Action TEXT NOT NULL,
+                FromStatus TEXT, ToStatus TEXT NOT NULL, FromCondition TEXT, ToCondition TEXT NOT NULL, FromOfficeId INTEGER, ToOfficeId INTEGER NOT NULL,
+                FromStaffId INTEGER, ToStaffId INTEGER, FromHolder TEXT, ToHolder TEXT, RequestId INTEGER, Remarks TEXT
+            );
+            CREATE INDEX IF NOT EXISTS IX_AssetMovements_Asset ON AssetMovements(AssetId, Id);
+            CREATE INDEX IF NOT EXISTS IX_AssetMovements_At ON AssetMovements(At);
+            CREATE TRIGGER IF NOT EXISTS AssetMovements_no_update BEFORE UPDATE ON AssetMovements BEGIN SELECT RAISE(ABORT, 'Asset movements are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS AssetMovements_no_delete BEFORE DELETE ON AssetMovements BEGIN SELECT RAISE(ABORT, 'Asset movements are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS Assets_no_delete BEFORE DELETE ON Assets BEGIN SELECT RAISE(ABORT, 'Assets are never deleted (cancel instead)'); END;
+
+            CREATE TABLE IF NOT EXISTS AssetRules (
+                Id INTEGER PRIMARY KEY, Kind TEXT NOT NULL, TypeId INTEGER, MinPaise INTEGER NOT NULL DEFAULT 0, MaxPaise INTEGER,
+                Sanction1UserId INTEGER NOT NULL, Sanction2UserId INTEGER, NeedsFinance INTEGER NOT NULL DEFAULT 1, IsActive INTEGER NOT NULL DEFAULT 1,
+                CreatedByName TEXT NOT NULL, CreatedAt TEXT NOT NULL, RetiredByName TEXT, RetiredAt TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS AssetRequests (
+                Id INTEGER PRIMARY KEY, Number TEXT NOT NULL UNIQUE, Kind TEXT NOT NULL, OfficeId INTEGER NOT NULL, TypeId INTEGER,
+                BeneficiaryStaffId INTEGER, BeneficiaryName TEXT, SharedGroup TEXT, Quantity INTEGER NOT NULL DEFAULT 1, Purpose TEXT NOT NULL, RequiredBy TEXT,
+                ReturnOn TEXT, ReplacesAssetId INTEGER, Specification TEXT, RaisedByUserId INTEGER NOT NULL, RaisedByName TEXT NOT NULL,
+                RecommenderUserId INTEGER, Status TEXT NOT NULL, CurrentUserId INTEGER, CurrentRole TEXT, StepSince TEXT NOT NULL, LastEscalatedOn TEXT,
+                RuleId INTEGER, NeedsFinance INTEGER NOT NULL DEFAULT 0, Sanction1UserId INTEGER, Sanction2UserId INTEGER,
+                EstimatedPaise INTEGER, Proposal TEXT, BudgetHead TEXT, SanctionedPaise INTEGER,
+                OrderRef TEXT, OrderVendor TEXT, OrderDate TEXT, OrderPaise INTEGER, InvoiceItemId INTEGER, ReceivedQty INTEGER NOT NULL DEFAULT 0, PurchaseQty INTEGER NOT NULL DEFAULT 0,
+                IncidentDate TEXT, PoliceRef TEXT, Outcome TEXT, DisposalMethod TEXT, DisposalDate TEXT, DisposalBuyer TEXT, DisposalPaise INTEGER, DataWiped INTEGER NOT NULL DEFAULT 0,
+                RowVersion INTEGER NOT NULL DEFAULT 1, CreatedAt TEXT NOT NULL, UpdatedAt TEXT NOT NULL, ClosedAt TEXT
+            );
+            CREATE INDEX IF NOT EXISTS IX_AssetRequests_Current ON AssetRequests(CurrentUserId, Status);
+            CREATE INDEX IF NOT EXISTS IX_AssetRequests_Role ON AssetRequests(CurrentRole, OfficeId);
+            CREATE INDEX IF NOT EXISTS IX_AssetRequests_Raiser ON AssetRequests(RaisedByUserId);
+            CREATE INDEX IF NOT EXISTS IX_AssetRequests_Beneficiary ON AssetRequests(BeneficiaryStaffId);
+
+            CREATE TABLE IF NOT EXISTS AssetRequestAssets (
+                Id INTEGER PRIMARY KEY, RequestId INTEGER NOT NULL REFERENCES AssetRequests(Id), AssetId INTEGER NOT NULL REFERENCES Assets(Id),
+                Part TEXT NOT NULL, PrevStatus TEXT, IsActive INTEGER NOT NULL DEFAULT 1, Done INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_AssetRequestAssets_Active ON AssetRequestAssets(AssetId) WHERE IsActive = 1;
+            CREATE INDEX IF NOT EXISTS IX_AssetRequestAssets_Request ON AssetRequestAssets(RequestId);
+
+            CREATE TABLE IF NOT EXISTS AssetRequestActions (
+                Id INTEGER PRIMARY KEY, RequestId INTEGER NOT NULL REFERENCES AssetRequests(Id), At TEXT NOT NULL, ActorUserId INTEGER NOT NULL, ActorName TEXT NOT NULL,
+                ActorRole TEXT, Action TEXT NOT NULL, FromStatus TEXT, ToStatus TEXT NOT NULL, Remarks TEXT
+            );
+            CREATE INDEX IF NOT EXISTS IX_AssetRequestActions_Request ON AssetRequestActions(RequestId, Id);
+            CREATE INDEX IF NOT EXISTS IX_AssetRequestActions_Actor ON AssetRequestActions(ActorUserId);
+            CREATE TRIGGER IF NOT EXISTS AssetRequestActions_no_update BEFORE UPDATE ON AssetRequestActions BEGIN SELECT RAISE(ABORT, 'Asset approval history is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS AssetRequestActions_no_delete BEFORE DELETE ON AssetRequestActions BEGIN SELECT RAISE(ABORT, 'Asset approval history is append-only'); END;
+
+            CREATE TABLE IF NOT EXISTS AssetRequestFiles (
+                Id INTEGER PRIMARY KEY, RequestId INTEGER NOT NULL REFERENCES AssetRequests(Id), StoredPath TEXT NOT NULL, OriginalFileName TEXT NOT NULL, ContentType TEXT NOT NULL,
+                SizeBytes INTEGER NOT NULL, Sha256 TEXT NOT NULL, UploadedByName TEXT NOT NULL, UploadedAt TEXT NOT NULL
+            );
+            CREATE TRIGGER IF NOT EXISTS AssetRequestFiles_no_delete BEFORE DELETE ON AssetRequestFiles BEGIN SELECT RAISE(ABORT, 'Attachments cannot be deleted'); END;
+
+            CREATE TABLE IF NOT EXISTS AssetConsumables (
+                Id INTEGER PRIMARY KEY, OfficeId INTEGER NOT NULL, Name TEXT NOT NULL COLLATE NOCASE, Unit TEXT NOT NULL, MinQty INTEGER NOT NULL DEFAULT 0, UNIQUE (OfficeId, Name)
+            );
+            CREATE TABLE IF NOT EXISTS AssetConsumableEntries (
+                Id INTEGER PRIMARY KEY, ConsumableId INTEGER NOT NULL REFERENCES AssetConsumables(Id), Qty INTEGER NOT NULL, Reference TEXT NOT NULL, ByName TEXT NOT NULL, At TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS IX_AssetConsumableEntries ON AssetConsumableEntries(ConsumableId);
+            CREATE TRIGGER IF NOT EXISTS AssetConsumableEntries_no_update BEFORE UPDATE ON AssetConsumableEntries BEGIN SELECT RAISE(ABORT, 'Consumable entries are append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS AssetConsumableEntries_no_delete BEFORE DELETE ON AssetConsumableEntries BEGIN SELECT RAISE(ABORT, 'Consumable entries are append-only'); END;
+
+            CREATE TABLE IF NOT EXISTS AssetVerifications (
+                Id INTEGER PRIMARY KEY, Title TEXT NOT NULL, CutOff TEXT NOT NULL, Status TEXT NOT NULL, OpenedByName TEXT NOT NULL, OpenedAt TEXT NOT NULL, ClosedByName TEXT, ClosedAt TEXT
+            );
+            CREATE TABLE IF NOT EXISTS AssetVerificationItems (
+                Id INTEGER PRIMARY KEY, CycleId INTEGER NOT NULL REFERENCES AssetVerifications(Id), AssetId INTEGER NOT NULL REFERENCES Assets(Id), OfficeId INTEGER NOT NULL,
+                ExpectedStatus TEXT NOT NULL, ExpectedHolder TEXT, Result TEXT, Remarks TEXT, ByName TEXT, At TEXT, ResolvedByName TEXT, ResolvedAt TEXT, UNIQUE (CycleId, AssetId)
+            );
+            CREATE INDEX IF NOT EXISTS IX_AssetVerificationItems_Asset ON AssetVerificationItems(AssetId);
+
+            CREATE TABLE IF NOT EXISTS AssetExits (
+                Id INTEGER PRIMARY KEY, StaffId INTEGER NOT NULL, StaffName TEXT NOT NULL, LeavingOn TEXT, Status TEXT NOT NULL, OpenedAt TEXT NOT NULL, SignedOffByName TEXT, SignedOffAt TEXT, Remarks TEXT
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS UX_AssetExits_Open ON AssetExits(StaffId) WHERE Status = 'Open';
+
+            CREATE TABLE IF NOT EXISTS AssetImports (Id INTEGER PRIMARY KEY, Kind TEXT NOT NULL, Sha256 TEXT NOT NULL, Rows INTEGER NOT NULL, Added INTEGER NOT NULL, Changed INTEGER NOT NULL, ByName TEXT NOT NULL, At TEXT NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS AssetImports_no_update BEFORE UPDATE ON AssetImports BEGIN SELECT RAISE(ABORT, 'The import register is append-only'); END;
+            CREATE TRIGGER IF NOT EXISTS AssetImports_no_delete BEFORE DELETE ON AssetImports BEGIN SELECT RAISE(ABORT, 'The import register is append-only'); END;
+            """),
     };
 
     public const string Sql = """

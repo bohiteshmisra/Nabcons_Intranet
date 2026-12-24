@@ -1,0 +1,14 @@
+@page
+@model NabconsIntranet.Pages.Assets.DisposalModel
+@{ ViewData["Title"] = "Propose disposal"; }
+<div class="page-head"><div><h1>Propose disposal</h1><p>Tick the assets of one office and raise one request for all of them. Assets marked "Disposal requested" in the imported list are not approved until such a request is sanctioned.</p></div></div>
+<partial name="_AssetTabs" />
+<form class="card filters" method="get"><div class="field"><label for="o">Office</label><select id="o" name="officeId" data-autosubmit><option value="">Choose…</option>@foreach (var o in Model.Offices) { <option value="@o.Id" selected="@(Model.OfficeId == o.Id)">@o.Name</option> }</select></div><div class="actions"><button class="btn">Show</button></div></form>
+@if (Model.OfficeId != null)
+{
+    <form method="get" action="/Assets/New" class="card table-wrap"><input type="hidden" name="kind" value="Disposal" />
+        @if (Model.Items.Count == 0) { <p class="empty">No assets at this office can be proposed.</p> }
+        else { <table class="table compact"><thead><tr><th><span class="offscreen-label">Select</span></th><th>Asset</th><th>Type</th><th>Description</th><th>Status</th><th>Condition</th><th class="right">Net value</th><th>Remarks</th></tr></thead>
+            @foreach (var a in Model.Items) { <tr><td><input type="checkbox" name="assets" value="@a.Id" checked="@(a.Status == AssetStatus.DisposalRequested)" aria-label="Select @a.Ref" /></td><td class="nowrap"><a href="/Assets/Item/@a.Id">@a.Ref</a></td><td>@a.TypeName</td><td>@a.Title</td><td>@AssetStatus.Label(a.Status)</td><td>@AssetCondition.Label(a.Condition)</td><td class="right">@Paise.Format(a.NetPaise)</td><td>@a.Remarks</td></tr> }</table>
+            <button class="btn primary mt">Continue with the ticked assets</button> }</form>
+}

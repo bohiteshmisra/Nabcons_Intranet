@@ -1,0 +1,91 @@
+@page "{id:long}"
+@model NabconsIntranet.Pages.Assets.ItemModel
+@{
+    var a = Model.A; ViewData["Title"] = a.Ref; var rv = a.RowVersion;
+    var good = new[] { AssetCondition.Working, AssetCondition.NeedsRepair, AssetCondition.NotWorking };
+}
+<div class="page-head"><div><h1>@a.Ref</h1><p>@a.TypeName · @a.Title · <span class="badge @AssetStatus.Css(a.Status)">@AssetStatus.Label(a.Status)</span> @if (a.Tag == null) { <span class="badge neutral">tag pending</span> } @if (a.Free) { <span class="badge success">free to issue</span> }</p></div>
+    <div class="actions">
+        @if (Model.CanEdit) { <a class="btn" href="/Assets/Edit/@a.Id">Correct details</a> }
+        @if (Model.LastReturn != null) { <a class="btn" href="/Assets/Item/@a.Id?handler=ReturnSlip">Return slip (PDF)</a> }
+        @if (a.Status == AssetStatus.InTransit) { <a class="btn" href="/Assets/Item/@a.Id?handler=GatePass">Gate pass (PDF)</a> }
+    </div></div>
+<partial name="_AssetTabs" />
+@if (a.ReviewNeeded != null && Model.Reg0)
+{
+    <div class="alert @(a.ReviewClearedAt == null ? "warning" : "info")"><strong>@(a.ReviewClearedAt == null ? "To be checked:" : "Checked:")</strong> @a.ReviewNeeded
+        @if (a.ReviewClearedAt != null) { <span class="small">— cleared by @a.ReviewClearedByName, @F.DateDot(a.ReviewClearedAt)</span> }
+        else if (Model.Custodian || Model.It) { <form method="post" asp-page-handler="Review" class="inline"><input type="hidden" name="rv" value="@rv" /><button class="btn sm" data-confirm="Have all these points been checked and corrected?">Mark as checked</button></form> }</div>
+}
+@if (Model.OpenRequest != null) { <div class="alert info">On request <a href="/Assets/Request/@Model.OpenRequest.Id">@Model.OpenRequest.Number</a>: @AssetStep.Label(Model.OpenRequest.Status).</div> }
+<div class="grid halves top">
+    <div class="card"><h2>Details</h2>
+        <table class="table compact asset-facts">
+            <tr><th>Holder</th><td>@if (a.HolderStaffId != null && Model.Reg0) { <a href="/Assets/Employee/@a.HolderStaffId">@a.HolderShown</a> } else { @(a.HolderShown ?? "Not assigned") } @if (a.HolderStaffId == null && a.HolderText != null) { <span class="badge warning">not matched to the directory</span> } @(a.HolderSince != null ? "since " + F.DateDot(a.HolderSince) : "")</td></tr>
+            @if (a.ReturnDueOn != null) { <tr><th>Return by</th><td>@F.DateDot(a.ReturnDueOn)</td></tr> }
+            <tr><th>Office</th><td>@a.OfficeName @(a.StoragePlace != null ? "· " + a.StoragePlace : "")@(Model.ToOffice != null ? " → " + Model.ToOffice : "")</td></tr>
+            <tr><th>Condition</th><td>@AssetCondition.Label(a.Condition)</td></tr>
+            <tr><th>Serial number</th><td>@(a.SerialNo ?? "Not recorded")</td></tr>
+            @if (a.Imei1 != null) { <tr><th>IMEI / SIM</th><td>@a.Imei1 @a.Imei2 @a.SimNo</td></tr> }
+            @if (a.Description != null) { <tr><th>Description</th><td>@a.Description</td></tr> }
+            <tr><th>Owner</th><td>@a.OwnerOrg</td></tr>
+            @if (Model.Values)
+            {
+                <tr><th>Purchase</th><td>@F.DateDot(a.PurchaseDate) @Paise.Format(a.PurchasePaise) @a.Vendor @a.PoRef</td></tr>
+                <tr><th>Net value (ERP)</th><td>@Paise.Format(a.NetPaise) @(a.NetAsOn != null ? "as on " + F.DateDot(a.NetAsOn) : "")</td></tr>
+                @if (Model.Invoice != null) { <tr><th>Invoice</th><td><a href="/Inward/Item/@a.InvoiceItemId">@Model.Invoice</a></td></tr> }
+            }
+            <tr><th>Warranty / AMC ends</th><td>@(F.DateDot(a.WarrantyEnd) is { Length: > 0 } w ? w : "—") / @(F.DateDot(a.AmcEnd) is { Length: > 0 } m ? m : "—")</td></tr>
+            @if (a.Remarks != null && (Model.Reg0 || a.AddedByUserId == User.UserId())) { <tr><th>Remarks</th><td>@a.Remarks</td></tr> }
+            <tr><th>Entry</th><td>@AssetSource.Label(a.Source) · @a.AddedByName, @F.DateTime(a.AddedAt) @(a.SourceRef != null && Model.Reg0 ? "· " + a.SourceRef : "")</td></tr>
+        </table></div>
+    <div>
+        @if (Model.Custodian && a.OpenRequest == 0 && a.Status is (AssetStatus.InStock or AssetStatus.OutOfService))
+        {
+            <form method="post" asp-page-handler="Inspect" class="card action-panel"><h2>Inspect</h2><input type="hidden" name="rv" value="@rv" />
+                <div class="field"><label for="ic">Condition *</label><select id="ic" name="condition" required>@foreach (var c in AssetCondition.Labels) { <option value="@c.Key" selected="@(a.Condition == c.Key)">@c.Value</option> }</select></div>
+                <div class="field"><label for="ip">Storage place</label><input id="ip" name="place" value="@a.StoragePlace" maxlength="120" /></div>
+                <label class="check"><input type="checkbox" name="outOfService" value="true" checked="@(a.Status == AssetStatus.OutOfService)" /> Out of service (cannot be used)</label>
+                <div class="field"><label for="ir">Remarks</label><input id="ir" name="remarks" maxlength="500" /></div><button class="btn primary">Save</button></form>
+            <form method="post" asp-page-handler="Dispatch" class="card action-panel mt"><h2>Send to another office</h2><input type="hidden" name="rv" value="@rv" />
+                <div class="field"><label for="do">Office *</label><select id="do" name="toOfficeId" required><option value="">Choose…</option>@foreach (var o in Model.Offices.Where(o => o.Id != a.OfficeId)) { <option value="@o.Id">@o.Name</option> }</select></div>
+                <div class="field"><label for="dr">Remarks (carrier, docket)</label><input id="dr" name="remarks" maxlength="500" /></div><button class="btn">Send</button></form>
+        }
+        @if (Model.Custodian && a.OpenRequest == 0 && a.Status is (AssetStatus.Issued or AssetStatus.Shared))
+        {
+            <form method="post" asp-page-handler="Receive" class="card action-panel"><h2>Receive back from @a.Holder</h2><input type="hidden" name="rv" value="@rv" />
+                <div class="field"><label for="rc">Condition *</label><select id="rc" name="condition" required><option value="">Choose…</option>@foreach (var c in good) { <option value="@c">@AssetCondition.Label(c)</option> }</select></div>
+                <div class="field"><label for="rp">Storage place</label><input id="rp" name="place" maxlength="120" /></div>
+                <div class="field"><label for="rr">Remarks (accessories, damage)</label><input id="rr" name="remarks" maxlength="500" /></div><button class="btn primary">Received</button></form>
+        }
+        @if (Model.Receiver)
+        {
+            <form method="post" asp-page-handler="Transit" class="card action-panel"><h2>Receive at @Model.ToOffice</h2><input type="hidden" name="rv" value="@rv" />
+                <div class="field"><label for="tc">Condition</label><select id="tc" name="condition">@foreach (var c in good) { <option value="@c">@AssetCondition.Label(c)</option> }</select></div>
+                <div class="field"><label for="tp">Storage place</label><input id="tp" name="place" maxlength="120" /></div><div class="field"><label for="tr">Remarks</label><input id="tr" name="remarks" maxlength="500" /></div>
+                <button class="btn success" name="arrived" value="true">Received in order</button> <button class="btn warning" name="arrived" value="false">Report a difference</button></form>
+        }
+        @if (Model.CanVerify)
+        {
+            <form method="post" asp-page-handler="Verify" class="card action-panel mt"><h2>@(a.Status is AssetStatus.ToVerify or AssetStatus.Untraceable ? "Record what was found" : "Correct the holder or office (IT Approver)")</h2><input type="hidden" name="rv" value="@rv" />
+                <div class="field"><label for="vf">The asset is *</label><select id="vf" name="found" data-switch="found" required>@if (a.Status is not (AssetStatus.InStock or AssetStatus.OutOfService)) { <option value="employee">With an employee</option><option value="shared">In shared use</option> }<option value="store">In the store</option><option value="missing">Not found</option></select></div>
+                <div class="field" data-when-found="employee|shared"><label for="vs">Employee (for shared use: the person responsible)</label><select id="vs" name="staffId"><option value="">Choose…</option>@foreach (var s in Model.Staff) { <option value="@s.StaffId">@s.FullName (@s.EmployeeCode)@(s.Location != null ? " · " + s.Location : "")</option> }</select></div>
+                <div class="field" data-when-found="shared"><label for="vg">Team or use</label><input id="vg" name="group" value="@a.HolderGroup" maxlength="100" /></div>
+                <div class="field"><label for="vo">Office *</label><select id="vo" name="officeId">@foreach (var o in Model.Offices) { <option value="@o.Id" selected="@(o.Id == a.OfficeId)">@o.Name</option> }</select></div>
+                <div class="field"><label for="vc">Condition *</label><select id="vc" name="condition">@foreach (var c in AssetCondition.Labels) { <option value="@c.Key" selected="@(a.Condition == c.Key)">@c.Value</option> }</select></div>
+                <div class="field"><label for="vp">Storage place</label><input id="vp" name="place" maxlength="120" /></div>
+                <div class="field"><label for="vr">Remarks</label><input id="vr" name="remarks" maxlength="500" /></div><button class="btn primary">Save</button></form>
+        }
+        @if ((Model.Custodian || Model.It) && a.OpenRequest == 0 && a.Status is (AssetStatus.Issued or AssetStatus.Shared or AssetStatus.InStock or AssetStatus.OutOfService))
+        {
+            <div class="card mt"><h2>Raise a request</h2><div class="actions"><a class="btn sm" href="/Assets/New?kind=Repair&asset=@a.Id">Repair</a> @if (a.HolderStaffId != null) { <a class="btn sm" href="/Assets/New?kind=Transfer&asset=@a.Id">Transfer to another employee</a> } <a class="btn sm" href="/Assets/New?kind=Loss&asset=@a.Id">Loss or damage</a></div></div>
+        }
+    </div>
+</div>
+<div class="card table-wrap mt"><h2>History</h2>
+    <table class="table compact"><thead><tr><th>When</th><th>What</th><th>Holder</th><th>Office</th><th>Status after</th><th>Condition</th><th>Request</th><th>By</th><th>Remarks</th></tr></thead>
+        @foreach (var v in Model.Trail)
+        {
+            <tr><td class="nowrap">@F.DateTime(v.At)</td><td>@v.Action</td><td>@(v.FromHolder == v.ToHolder ? v.ToHolder ?? "—" : $"{v.FromHolder ?? "—"} → {v.ToHolder ?? "—"}")</td><td>@(v.FromOffice == null || v.FromOffice == v.ToOffice ? v.ToOffice : $"{v.FromOffice} → {v.ToOffice}")</td>
+                <td>@AssetStatus.Label(v.ToStatus)</td><td>@AssetCondition.Label(v.ToCondition)</td><td>@if (v.RequestId != null) { <a href="/Assets/Request/@v.RequestId">@v.RequestNumber</a> }</td><td>@v.ActorName</td><td>@v.Remarks</td></tr>
+        }</table></div>

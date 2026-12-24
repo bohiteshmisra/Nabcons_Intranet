@@ -1,0 +1,14 @@
+@page
+@model NabconsIntranet.Pages.Assets.VerificationModel
+@{ ViewData["Title"] = "Physical verification"; }
+<div class="page-head"><div><h1>Physical verification</h1><p>Holders confirm their own assets on "My assets"; custodians confirm the rest of their office.</p></div></div>
+<partial name="_AssetTabs" />
+<div class="card table-wrap">@if (Model.Items.Count == 0) { <p class="empty">No verification yet.</p> }
+    else { <table class="table compact"><thead><tr><th>Cycle</th><th>Complete by</th><th class="right">Assets</th><th class="right">Confirmed</th><th class="right">Different</th><th class="right">Not verified</th><th>Status</th></tr></thead>
+        @foreach (var c in Model.Items) { <tr><td><a href="/Assets/Cycle/@c.Id">@c.Title</a></td><td>@F.DateDot(c.CutOff)</td><td class="right">@c.Total</td><td class="right">@c.Confirmed</td><td class="right">@c.Different</td><td class="right">@(c.Total - c.Confirmed - c.Different)</td><td><span class="badge @(c.IsOpen ? "warning" : "success")">@c.Status.ToLowerInvariant()</span></td></tr> }</table> }</div>
+@if (User.IsAdmin() && Model.Items.All(c => !c.IsOpen))
+{
+    <form method="post" class="card narrow-form mt"><h2>Open a verification</h2>
+        <div class="field"><label for="t">Title *</label><input id="t" name="title" maxlength="120" required placeholder="e.g. First verification 2026-27" /></div><div class="field"><label for="d">Complete by *</label><input type="date" id="d" name="cutOff" required /></div>
+        <label class="check"><input type="checkbox" name="toVerifyOnly" value="true" checked="@(Model.Items.Count == 0)" /> Only assets marked "To verify" or "Untraceable" (recommended for the first one, after the import)</label><button class="btn primary">Open</button></form>
+}
