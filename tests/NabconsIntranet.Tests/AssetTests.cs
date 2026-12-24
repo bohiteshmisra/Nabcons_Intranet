@@ -355,7 +355,7 @@ public class AssetTests : IDisposable
         var today = _app.Get<Fmt>().Today;
         W.Daily(today); Assert.Equal(AssetStatus.Reserved, A(a).Status);
         W.Daily(today.AddDays(16)); Assert.True(A(a).Free); Assert.Equal(AssetStep.StockCheck, Q(q).Status);
-        Db.Exec("UPDATE AssetRequests SET StepSince = @old WHERE Id = @q", new { old = DateTime.UtcNow.AddDays(-20).ToString("o"), q });
+        Db.Exec("UPDATE AssetRequests SET StepSince = @old, LastEscalatedOn = NULL WHERE Id = @q", new { old = DateTime.UtcNow.AddDays(-20).ToString("o"), q });
         Assert.Contains(W.Daily(today), r => r.StartsWith("escalations")); Assert.DoesNotContain(W.Daily(today), r => r.StartsWith("escalations"));
         CheckTrail();
     }
@@ -412,10 +412,11 @@ public class AssetTests : IDisposable
         using (var c = Db.Open()) using (var tx = c.BeginTransaction())
         {
             Db.Exec(c, tx, """
-                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000),
+                     o AS (SELECT Id, ROW_NUMBER() OVER (ORDER BY Id) - 1 AS k FROM MasterItems WHERE Type = 'Location'), s AS (SELECT StaffId, ROW_NUMBER() OVER (ORDER BY StaffId) - 1 AS k FROM Staff)
                 INSERT INTO Assets (TempRef, Tag, TypeId, Make, Model, SerialNo, SerialKey, OfficeId, Status, Condition, HolderStaffId, Source, AddedByName, AddedAt, UpdatedAt, StockSince)
-                SELECT 'B' || i, 'BEN' || i, 1 + i % 4, 'Make', 'Model ' || (i % 50), 'BS' || i, 'BS' || i, (SELECT Id FROM MasterItems WHERE Type = 'Location' ORDER BY Id LIMIT 1 OFFSET i % 20), CASE WHEN i % 5 = 0 THEN 'InStock' ELSE 'Issued' END, 'Working',
-                       CASE WHEN i % 5 = 0 THEN NULL ELSE (SELECT StaffId FROM Staff ORDER BY StaffId LIMIT 1 OFFSET i % 20) END, 'Import', 'bench', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM n
+                SELECT 'B' || i, 'BEN' || i, 1 + i % 4, 'Make', 'Model ' || (i % 50), 'BS' || i, 'BS' || i, o.Id, CASE WHEN i % 5 = 0 THEN 'InStock' ELSE 'Issued' END, 'Working',
+                       CASE WHEN i % 5 = 0 THEN NULL ELSE s.StaffId END, 'Import', 'bench', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z' FROM n JOIN o ON o.k = n.i % 20 JOIN s ON s.k = n.i % 20
                 """);
             Db.Exec(c, tx, """
                 WITH RECURSIVE k(j) AS (SELECT 1 UNION ALL SELECT j + 1 FROM k WHERE j < 5)

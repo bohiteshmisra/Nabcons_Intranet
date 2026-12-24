@@ -123,6 +123,20 @@ To switch self-registration off, set `"SelfRegistrationEnabled": false` in `apps
 - **Daily housekeeping** (after the scheduled backup) sends ageing reminders and reports any stored e-Note file that has no database record. It never deletes files; see the log.
 - **Switching off:** set `"ENote": { "Enabled": false }`. The data stays and returns when it is switched back on.
 
+## Assets (v1.8)
+**First set-up, in this order**
+1. **Access** (*Assets → Access*). Choose the vertical that is the **ITC group**: every active member can add assets to stock. Then give these rights to other users (never yourself): *Asset Custodian* for each office (or all offices), *IT Approver*, *Asset Finance*, *Asset Viewer*. A yellow box lists offices without a custodian.
+2. **Site codes** (*Settings*). Check the office proposed for each code of the asset list. `JNK` must be chosen: Jammu or Srinagar.
+3. **Approval rules** (*Settings*). For purchase, paid repair, loss and disposal: from amount, up to amount, one or two sanctioning officers, and whether Finance checks first. Without a rule these requests stop. To change a rule, retire it and add a new one.
+4. **Import** the asset list (CSV UTF-8). The preview shows every row; nothing is saved until you confirm. Importing again never overwrites a holder, office, status or condition recorded in the portal. Keep the file off shared folders and out of GitHub: it has names and values.
+5. **Match holders.** Confirm which employee each imported name is. Add missing people to the staff directory first.
+6. **Verification.** Open the first one with "only assets to verify" ticked. Custodians then record what they find.
+
+**Day to day**
+- *Reassign* on a request moves a waiting recommendation or sanction to another officer. Steps held by a role are solved by giving that role to someone.
+- Someone leaving: set *Active to* in the staff directory. An exit clearance opens if they hold assets.
+- *Assets → Settings → Asset types*: add a type (projector, data card), set the replacement age and the minimum stock.
+
 ## Inward register and invoices (v1.7)
 - **Office codes.** On *Master lists → Offices / Locations* give each office that keeps a registry a short inward code (e.g. `HO`, `DEL`). Numbers are `NCS/IN/<code>/<FY>/00001`; offices without a code share `GEN`. Change a code only at the start of a financial year: issued numbers never change.
 - **Access** (*Inward → Access*, Administrator only, never for yourself):

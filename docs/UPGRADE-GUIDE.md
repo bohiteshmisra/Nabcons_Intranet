@@ -62,6 +62,12 @@ On a spare PC, or in a different folder on the same PC while the live intranet i
 3. Run `Upgrade-Existing-Intranet.bat` from the new version, pointing it at the **copy**.
 4. Test with your real data. When satisfied, confirm the merge and upgrade the live installation.
 
+## Upgrading to 1.8.0 (Asset management)
+- **Database:** schema 8 → 9. Only new tables are added; nothing in existing tables changes.
+- **After the upgrade** the Assets tab is empty. Follow steps 3 to 5 of `SETUP_GUIDE.md` (access, site codes, approval rules, import).
+- **Until access is given**, nobody can add or issue assets; until approval rules exist, purchases, paid repairs, losses and disposals cannot be sanctioned.
+- **Roll-back:** 1.7.0 runs on the upgraded database and ignores the asset tables; the data reappears when 1.8.0 is reinstalled.
+
 ## Upgrading to 1.7.0 (Inward register and invoices)
 - The database goes from schema 7 to **8**: new inward and invoice tables, one new column on e-Notes (`SourceInwardId`, empty for existing notes) and eight inward categories in the master lists. Nothing existing changes; the upgrade takes a backup first.
 - No demo data is added to your database.

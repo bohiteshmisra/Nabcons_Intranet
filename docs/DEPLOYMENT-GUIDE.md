@@ -17,11 +17,11 @@ This guide covers the office-PC pilot (no installation) and the later move to a 
 ## 2. Get the package
 
 1. On an approved internet-connected machine, open the GitHub repository and download
-   `release/NABCONS-Intranet-v1.7.0-win-x64.zip`. Its SHA-256 checksum is in the `.sha256` file next to it.
+   `release/NABCONS-Intranet-v1.8.0-win-x64.zip`. Its SHA-256 checksum is in the `.sha256` file next to it.
 2. Transfer the ZIP into the NABARD LAN **only by the IT-approved method** (approved media or transfer gateway), with malware scanning and a change ticket.
 3. On the office PC, check the checksum in PowerShell:
    ```powershell
-   Get-FileHash .\NABCONS-Intranet-v1.7.0-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\NABCONS-Intranet-v1.8.0-win-x64.zip -Algorithm SHA256
    ```
    It must match the `.sha256` file. Inside the ZIP, `SHA256SUMS.txt` lists the checksum of every file, which helps with allow-listing.
 4. Right-click the ZIP → **Properties** → tick **Unblock** if shown → OK. Then extract it to `C:\NABCONSIntranet\`.
@@ -114,6 +114,7 @@ Edit with Notepad, save, then restart the intranet (close and reopen the window,
 | `Compliance:SignatureBlock` | `Company Secretary` | Printed at the end of ATRs (`\n` for a new line) |
 | `Compliance:MaxImportRows` / `MaxImportKB` | `500` / `1024` | CSV import limits |
 | `Compliance:DefaultOfficerCodeFormat` | `Code` | Dealing person in the internal-audit sheet: `Code`, `Name` or `NameAndCode` |
+| `Assets:Enabled` (v1.8) | `true` | `false` hides the Assets module (menu, pages, desk section, reminders); data is kept. Other keys: `docs/designs/DD-09-asset-management.md` §9 |
 | `Inward:Enabled` (v1.7) | `true` | `false` hides the Inward register (menu, pages, desk sections, reminders); data is kept |
 | `Inward:NumberPrefix` | `NCS/IN` | Start of every inward number; the office code and FY follow |
 | `Inward:DefaultOfficeName` | `Mumbai (Head Office)` | Office used for self-inward when a user has no operator grant and no matching directory location |
